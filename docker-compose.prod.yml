@@ -1,0 +1,94 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gamecoop-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gamecoop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-gamecoop}
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "work_mem=4MB"
+      - "-c"
+      - "max_connections=50"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gamecoop} -d ${POSTGRES_DB:-gamecoop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+      args:
+        NEXT_PUBLIC_SITE_NAME: ${NEXT_PUBLIC_SITE_NAME:-GameCoop}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gamecoop.org}
+        NEXT_PUBLIC_PLAY_PROTOCOL: ${NEXT_PUBLIC_PLAY_PROTOCOL:-https}
+        NEXT_PUBLIC_PLAY_DOMAIN: ${NEXT_PUBLIC_PLAY_DOMAIN:-gcoopbox.com}
+    container_name: gamecoop-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-gamecoop}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-gamecoop}
+      GAMES_STORAGE_DIR: /app/storage/games
+      IP_HASH_SALT: ${IP_HASH_SALT:?IP_HASH_SALT is required}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@gamecoop.org}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-GameCoop <noreply@gamecoop.org>}
+      NEXT_PUBLIC_SITE_NAME: ${NEXT_PUBLIC_SITE_NAME:-GameCoop}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gamecoop.org}
+      NEXT_PUBLIC_PLAY_PROTOCOL: ${NEXT_PUBLIC_PLAY_PROTOCOL:-https}
+      NEXT_PUBLIC_PLAY_DOMAIN: ${NEXT_PUBLIC_PLAY_DOMAIN:-gcoopbox.com}
+    volumes:
+      - ./storage/games:/app/storage/games
+
+  runner:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.runner
+    container_name: gamecoop-runner
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      RUNNER_PORT: "3001"
+      GAMES_STORAGE_DIR: /app/storage/games
+      RUNNER_ALLOWED_PARENT_ORIGIN: ${NEXT_PUBLIC_APP_URL:-https://gamecoop.org}
+    volumes:
+      - ./storage/games:/app/storage/games:ro
+
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.caddy
+    container_name: gamecoop-caddy
+    restart: unless-stopped
+    depends_on:
+      - web
+      - runner
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@gamecoop.org}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

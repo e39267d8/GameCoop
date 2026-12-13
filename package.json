@@ -1,0 +1,19 @@
+{
+  "name": "opengame",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@opengame/web",
+    "dev:runner": "npm run dev --workspace=@opengame/runner",
+    "build": "npm run build --workspace=@opengame/db && npm run build --workspace=@opengame/runner && npm run build --workspace=@opengame/web",
+    "db:generate": "npm run db:generate --workspace=@opengame/db",
+    "db:push": "npm run db:push --workspace=@opengame/db",
+    "db:seed": "npm run db:seed --workspace=@opengame/db",
+    "typecheck": "npm run typecheck --workspace=@opengame/db && npm run typecheck --workspace=@opengame/runner && npm run typecheck --workspace=@opengame/web"
+  }
+}

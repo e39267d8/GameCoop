@@ -1,0 +1,200 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import hljs from "highlight.js";
+import { getGameById } from "@/lib/games";
+import {
+  getInlineSourceIfEligible,
+  listVersionFiles,
+  readVersionTextFile,
+} from "@/lib/storage";
+import { recordEvent } from "@/lib/events";
+import { ContinueModal } from "@/components/ContinueModal";
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getLangForFile(filename: string): string | undefined {
+  const ext = filename.split(".").pop()?.toLowerCase();
+  const map: Record<string, string> = {
+    html: "xml",
+    htm: "xml",
+    svg: "xml",
+    xml: "xml",
+    js: "javascript",
+    mjs: "javascript",
+    cjs: "javascript",
+    jsx: "javascript",
+    ts: "typescript",
+    tsx: "typescript",
+    css: "css",
+    json: "json",
+    md: "markdown",
+  };
+  return ext ? map[ext] : undefined;
+}
+
+export default async function SourcePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ file?: string }>;
+}) {
+  const { id } = await params;
+  const { file } = await searchParams;
+  const gameId = Number(id);
+  if (!Number.isInteger(gameId) || gameId <= 0) {
+    notFound();
+  }
+
+  const { game } = await getGameById(gameId);
+  if (!game) {
+    notFound();
+  }
+
+  void recordEvent({
+    name: "view_source",
+    payload: { gameId: game.id, version: game.versionLabel, file: file || "index.html" },
+  });
+
+  const files = listVersionFiles(game.id, game.versionLabel);
+  const selectedPath =
+    file && files.some((f) => f.relPath === file)
+      ? file
+      : files[0]?.relPath || "index.html";
+
+  const fileData =
+    files.length > 0
+      ? readVersionTextFile(game.id, game.versionLabel, selectedPath)
+      : null;
+
+  const inlineInfo = getInlineSourceIfEligible(game.id, game.versionLabel);
+
+  let highlightedHtml = "";
+  if (fileData && !fileData.isBinary) {
+    const lang = getLangForFile(selectedPath);
+    try {
+      highlightedHtml = lang
+        ? hljs.highlight(fileData.content, { language: lang }).value
+        : hljs.highlightAuto(fileData.content).value;
+    } catch {
+      highlightedHtml = fileData.content
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+            <Link href={`/g/${game.id}`} className="hover:text-[var(--accent)]">
+              ← 返回试玩《{game.title}》
+            </Link>
+            <span>·</span>
+            <span>版本 {game.versionLabel}</span>
+            <span>·</span>
+            <span>代码协议：{game.licenseCode}</span>
+          </div>
+          <h1 className="mt-1 text-xl font-bold">
+            《{game.title}》源码（只读）
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/games/${game.id}/download`}
+            className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:bg-[var(--bg)]"
+          >
+            下载代码
+          </a>
+          <ContinueModal
+            gameId={game.id}
+            title={game.title}
+            authorNickname={game.authorNickname}
+            licenseCode={game.licenseCode}
+            isSingleSmallFile={inlineInfo.isSingleSmallFile}
+            totalBytes={inlineInfo.totalBytes}
+            fileCount={inlineInfo.fileCount}
+            inlineCode={inlineInfo.inlineCode}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+        {/* File Tree */}
+        <aside className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 self-start">
+          <div className="mb-2 flex items-center justify-between px-2 text-xs font-semibold text-[var(--muted)]">
+            <span>文件列表 ({files.length})</span>
+            <span>{formatBytes(inlineInfo.totalBytes)}</span>
+          </div>
+          <ul className="space-y-1 text-xs">
+            {files.map((entry) => {
+              const active = entry.relPath === selectedPath;
+              return (
+                <li key={entry.relPath}>
+                  <Link
+                    href={`/g/${game.id}/source?file=${encodeURIComponent(entry.relPath)}`}
+                    className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono transition ${
+                      active
+                        ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                        : "text-[var(--fg)] hover:bg-[var(--bg)]"
+                    }`}
+                  >
+                    <span className="truncate">{entry.relPath}</span>
+                    <span className="shrink-0 text-[11px] text-[var(--muted)]">
+                      {formatBytes(entry.sizeBytes)}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+            {files.length === 0 && (
+              <li className="px-2 py-4 text-center text-[var(--muted)]">
+                暂无源码文件
+              </li>
+            )}
+          </ul>
+        </aside>
+
+        {/* Code Display */}
+        <section className="min-w-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)] px-4 py-2.5 text-xs">
+            <span className="font-mono font-medium">{selectedPath}</span>
+            <span className="text-[var(--muted)]">
+              遵循 {game.licenseCode} 开源协议 · 可自由学习与衍生
+            </span>
+          </div>
+
+          {!fileData ? (
+            <div className="p-8 text-center text-sm text-[var(--muted)]">
+              无法读取该文件。
+            </div>
+          ) : fileData.isBinary ? (
+            <div className="p-8 text-center text-sm text-[var(--muted)]">
+              该文件为二进制素材（如图片或音频），不支持文本预览，请点击右上角“下载代码”获取完整包。
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              {fileData.truncated && (
+                <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                  文件较大，仅预览前 512 KB 内容，完整代码请点击右上角下载。
+                </div>
+              )}
+              <pre className="p-4 font-mono text-xs leading-relaxed">
+                <code
+                  dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+                />
+              </pre>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

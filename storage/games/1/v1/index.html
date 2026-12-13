@@ -1,0 +1,280 @@
+<!-- opengame:original 《弹弹球》 by OpenGame 社区，MIT -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>弹弹球 · OpenGame 示例</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0f172a; color: #f8fafc;
+      font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+      touch-action: none; user-select: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud {
+      position: fixed; top: 12px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; font-size: 14px; font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0,0,0,.6);
+    }
+    .overlay {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px);
+    }
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 32px; letter-spacing: 2px; }
+    .overlay p { font-size: 14px; color: #cbd5e1; text-align: center; max-width: 320px; line-height: 1.6; }
+    .btn {
+      padding: 10px 26px; border: 0; border-radius: 999px;
+      background: #3b82f6; color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: transform .1s, background .15s;
+    }
+    .btn:hover { background: #2563eb; }
+    .btn:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div>得分：<span id="score">0</span></div>
+    <div>关卡：<span id="level">1</span></div>
+    <div>最高分：<span id="best">0</span></div>
+  </div>
+  <div id="overlay" class="overlay">
+    <h1 id="ov-title">弹弹球</h1>
+    <p id="ov-desc">方向键 / A D / 鼠标或手指滑动控制挡板，击碎全部砖块即可过关。</p>
+    <button id="start-btn" class="btn" type="button">开始游戏</button>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const scoreEl = document.getElementById("score");
+      const levelEl = document.getElementById("level");
+      const bestEl = document.getElementById("best");
+      const overlay = document.getElementById("overlay");
+      const ovTitle = document.getElementById("ov-title");
+      const ovDesc = document.getElementById("ov-desc");
+      const startBtn = document.getElementById("start-btn");
+
+      const STORAGE_KEY = "opengame_bounce_ball_best";
+      let bestScore = 0;
+      try {
+        bestScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
+      } catch (_) {}
+      bestEl.textContent = String(bestScore);
+
+      let W = 800, H = 500;
+      let running = false;
+      let score = 0;
+      let level = 1;
+
+      const paddle = { w: 110, h: 14, x: 345, y: 460, speed: 520 };
+      const ball = { x: 400, y: 300, r: 8, vx: 260, vy: -260 };
+      let bricks = [];
+      const keys = { left: false, right: false };
+
+      const COLORS = ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#38bdf8", "#a855f7"];
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paddle.w = Math.max(84, Math.min(130, W * 0.16));
+        paddle.y = H - 34;
+        paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+      }
+
+      function buildBricks() {
+        bricks = [];
+        const cols = Math.max(6, Math.min(10, Math.floor(W / 80)));
+        const rows = Math.min(6, 3 + level);
+        const pad = 8;
+        const topOffset = 56;
+        const sidePad = 20;
+        const bw = (W - sidePad * 2 - pad * (cols - 1)) / cols;
+        const bh = 22;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            bricks.push({
+              x: sidePad + c * (bw + pad),
+              y: topOffset + r * (bh + pad),
+              w: bw,
+              h: bh,
+              alive: true,
+              color: COLORS[r % COLORS.length],
+            });
+          }
+        }
+      }
+
+      function resetBall() {
+        paddle.x = (W - paddle.w) / 2;
+        ball.x = W / 2;
+        ball.y = paddle.y - ball.r - 4;
+        const speed = 280 + (level - 1) * 35;
+        const angle = (Math.random() * 0.6 - 0.3) - Math.PI / 2;
+        ball.vx = Math.cos(angle) * speed;
+        ball.vy = Math.sin(angle) * speed;
+      }
+
+      function startGame(nextLevel) {
+        if (!nextLevel) {
+          score = 0;
+          level = 1;
+        }
+        scoreEl.textContent = String(score);
+        levelEl.textContent = String(level);
+        buildBricks();
+        resetBall();
+        overlay.classList.add("hidden");
+        running = true;
+      }
+
+      function gameOver(won) {
+        running = false;
+        if (score > bestScore) {
+          bestScore = score;
+          bestEl.textContent = String(bestScore);
+          try { localStorage.setItem(STORAGE_KEY, String(bestScore)); } catch (_) {}
+        }
+        if (won) {
+          level += 1;
+          ovTitle.textContent = "过关！";
+          ovDesc.textContent = "当前得分 " + score + "，准备好挑战第 " + level + " 关了吗？";
+          startBtn.textContent = "下一关";
+          startBtn.onclick = function () { startGame(true); };
+        } else {
+          ovTitle.textContent = "游戏结束";
+          ovDesc.textContent = "本局得分 " + score + " · 最高分 " + bestScore;
+          startBtn.textContent = "再来一局";
+          startBtn.onclick = function () { startGame(false); };
+        }
+        overlay.classList.remove("hidden");
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+        if (e.key === " " && !running) startBtn.click();
+      });
+      window.addEventListener("keyup", function (e) {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+      });
+
+      function movePaddleTo(clientX) {
+        paddle.x = Math.max(0, Math.min(W - paddle.w, clientX - paddle.w / 2));
+      }
+      window.addEventListener("pointermove", function (e) {
+        if (running) movePaddleTo(e.clientX);
+      });
+      window.addEventListener("touchmove", function (e) {
+        if (running && e.touches[0]) movePaddleTo(e.touches[0].clientX);
+      }, { passive: true });
+
+      startBtn.onclick = function () { startGame(false); };
+      resize();
+      buildBricks();
+
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.033, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (running) {
+          if (keys.left) paddle.x -= paddle.speed * dt;
+          if (keys.right) paddle.x += paddle.speed * dt;
+          paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+
+          ball.x += ball.vx * dt;
+          ball.y += ball.vy * dt;
+
+          if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+          if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+          if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+
+          // Paddle collision
+          if (
+            ball.vy > 0 &&
+            ball.y + ball.r >= paddle.y &&
+            ball.y - ball.r <= paddle.y + paddle.h &&
+            ball.x >= paddle.x - ball.r &&
+            ball.x <= paddle.x + paddle.w + ball.r
+          ) {
+            const hitPos = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+            const speed = Math.hypot(ball.vx, ball.vy) * 1.015;
+            const maxAngle = Math.PI / 3;
+            const angle = hitPos * maxAngle;
+            ball.vx = Math.sin(angle) * speed;
+            ball.vy = -Math.cos(angle) * speed;
+            ball.y = paddle.y - ball.r;
+          }
+
+          // Brick collision
+          let remaining = 0;
+          for (let i = 0; i < bricks.length; i++) {
+            const b = bricks[i];
+            if (!b.alive) continue;
+            remaining++;
+            if (
+              ball.x + ball.r > b.x &&
+              ball.x - ball.r < b.x + b.w &&
+              ball.y + ball.r > b.y &&
+              ball.y - ball.r < b.y + b.h
+            ) {
+              b.alive = false;
+              remaining--;
+              ball.vy = -ball.vy;
+              score += 10;
+              scoreEl.textContent = String(score);
+              break;
+            }
+          }
+
+          if (remaining === 0) {
+            gameOver(true);
+          } else if (ball.y - ball.r > H) {
+            gameOver(false);
+          }
+        }
+
+        // Render
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < bricks.length; i++) {
+          const b = bricks[i];
+          if (!b.alive) continue;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.roundRect(b.x, b.y, b.w, b.h, 5);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 7);
+        ctx.fill();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

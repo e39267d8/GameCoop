@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.prod
+.env.local
+.env.*.local
+
+# Runtime storage (keep sample game in storage/games/1, ignore uploaded games)
+storage/uploads/
+storage/tmp/
+storage/backups/
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

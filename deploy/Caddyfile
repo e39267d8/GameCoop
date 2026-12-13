@@ -1,0 +1,20 @@
+{
+	email {$ACME_EMAIL:admin@gamecoop.org}
+}
+
+www.gamecoop.org {
+	redir https://gamecoop.org{uri} permanent
+}
+
+gamecoop.org {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+*.gcoopbox.com {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	encode zstd gzip
+	reverse_proxy runner:3001
+}
