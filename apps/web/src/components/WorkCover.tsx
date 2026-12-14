@@ -21,7 +21,7 @@ export function WorkCover({
 }: WorkCoverProps) {
   if (cover) {
     return (
-      <div className={`relative overflow-hidden bg-[#171816] ${className}`}>
+      <div className={`relative overflow-hidden bg-[#17181b] ${className}`}>
         <img
           src={cover}
           alt={title}

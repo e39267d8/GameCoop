@@ -222,7 +222,7 @@ export function GamePlayer({
     <div className="space-y-4">
       <div
         ref={containerRef}
-        className="relative overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[#111210]"
+        className="relative overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[#131417]"
       >
         <div className="aspect-[16/10] w-full max-h-[72vh]">
           <iframe
@@ -236,7 +236,7 @@ export function GamePlayer({
           />
         </div>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#181917] px-3.5 py-2 text-[12px] text-white/75">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#1a1b1e] px-3.5 py-2 text-[12px] text-white/75">
           <div className="flex items-center gap-2">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
@@ -298,7 +298,7 @@ export function GamePlayer({
           </div>
 
           {showSandboxInfo && (
-            <div className="absolute bottom-11 left-3 z-10 max-w-sm rounded-md border border-white/15 bg-[#141413] px-3 py-2 text-[11px] leading-relaxed text-white/80 shadow-lg">
+            <div className="absolute bottom-11 left-3 z-10 max-w-sm rounded-md border border-white/15 bg-[#16171a] px-3 py-2 text-[11px] leading-relaxed text-white/80 shadow-lg">
               游戏运行在隔离域名{" "}
               <code className="font-mono-num text-white">{expectedOrigin}</code>{" "}
               下，无法读取本站数据。

@@ -1,11 +1,10 @@
 import { SITE_NAME } from "@/lib/config";
 
 const PLEDGES = [
-  "玩、读源码、下载、接着做，永远免费。",
-  "排名不卖。榜单只看真实游玩和评价。",
-  "衍生作品永远署原作者的名。",
-  "平台本身也开源。代码在公开仓库，协议 AGPL-3.0。",
-  "账目每月公开。",
+  "玩、读源码、下载、接着做，全部免费。",
+  "只发布你有权公开的代码和素材。",
+  "平台自身开源，协议 AGPL-3.0。",
+  "账目每月公开，收支都列。",
 ];
 
 export default function AboutPage() {
@@ -43,7 +42,7 @@ export default function AboutPage() {
         <div className="space-y-2">
           <h3 className="text-[15px] font-semibold text-[var(--fg)]">评价规则</h3>
           <p className="text-[13px] leading-[1.85] text-[var(--muted)]">
-            玩满 30 秒才能评价，只计算真正在操作的时长。同一设备对同一版本只能评价一次，可以随时修改。
+            玩满 30 秒才能评价，只计算真正在操作的时长。同一设备对同一版本只能评价一次，可以随时修改。榜单由这两项算出。
           </p>
         </div>
 

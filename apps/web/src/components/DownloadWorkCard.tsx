@@ -114,9 +114,9 @@ export function DownloadWorkCard({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[#171816] text-[#f5f4ef]">
+      <div className="overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[#17181b] text-[#f2f3f5]">
         {cover && (
-          <div className="relative aspect-[21/9] w-full overflow-hidden border-b border-white/10 bg-[#111210]">
+          <div className="relative aspect-[21/9] w-full overflow-hidden border-b border-white/10 bg-[#131417]">
             <img
               src={cover}
               alt={title}
@@ -152,7 +152,7 @@ export function DownloadWorkCard({
               <a
                 href={`/api/games/${gameId}/download?format=zip`}
                 onClick={() => setDownloaded(true)}
-                className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-[13px] font-semibold text-[#141413] hover:bg-white/90 transition"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-[13px] font-semibold text-[#16171a] hover:bg-white/90 transition"
               >
                 <Download className="h-4 w-4" />
                 <span>下载作品包 · {formatSize(sizeBytes)}</span>
