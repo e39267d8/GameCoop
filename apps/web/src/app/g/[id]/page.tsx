@@ -12,6 +12,7 @@ import {
 import { GamePlayer } from "@/components/GamePlayer";
 import { DownloadWorkCard } from "@/components/DownloadWorkCard";
 import { ContinueModal } from "@/components/ContinueModal";
+import { DerivativeTreeView } from "@/components/DerivativeTreeView";
 
 export default async function GamePage({
   params,
@@ -66,21 +67,29 @@ export default async function GamePage({
       </div>
 
       {treeInfo.parentNode && (
-        <div className="rounded-lg border border-[var(--line)] bg-[var(--accent-soft)]/50 px-3.5 py-2 text-xs text-[var(--fg)]">
-          改编自{" "}
-          <Link
-            href={`/g/${treeInfo.parentNode.id}`}
-            className="font-semibold text-[var(--accent)] underline"
-          >
-            《{treeInfo.parentNode.title}》
-          </Link>{" "}
-          by{" "}
-          <Link
-            href={`/u/${treeInfo.parentNode.authorId}`}
-            className="underline"
-          >
-            {treeInfo.parentNode.authorNickname}
-          </Link>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-slate-800 space-y-1">
+          <div>
+            🌿 衍生作品 · 改编自{" "}
+            <Link
+              href={`/g/${treeInfo.parentNode.id}`}
+              className="font-semibold text-indigo-700 underline"
+            >
+              《{treeInfo.parentNode.title}》
+            </Link>{" "}
+            by{" "}
+            <Link
+              href={`/u/${treeInfo.parentNode.authorId}`}
+              className="underline"
+            >
+              {treeInfo.parentNode.authorNickname}
+            </Link>
+          </div>
+          {game.changeSummary && (
+            <div className="text-slate-600">
+              <strong className="text-slate-800">本次改动：</strong>
+              {game.changeSummary}
+            </div>
+          )}
         </div>
       )}
 
@@ -177,6 +186,15 @@ export default async function GamePage({
           </div>
         )}
       </div>
+
+      {/* Embedded First-Class Derivative Tree */}
+      <DerivativeTreeView
+        root={treeInfo.root}
+        currentGameId={game.id}
+        currentTitle={game.title}
+        totalNodes={treeInfo.totalNodes}
+        compact
+      />
     </div>
   );
 }

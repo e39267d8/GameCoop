@@ -40,6 +40,7 @@ export async function publishUploadedGame(params: {
   mobileState: MobileState;
   aiToolsRaw: string;
   manualParentIdRaw: string;
+  changeSummary: string;
 }) {
   const pkg = scanUploadedPackage(
     params.filename,
@@ -116,6 +117,7 @@ export async function publishUploadedGame(params: {
           parentId,
           rootId,
           depth,
+          changeSummary: parentId ? params.changeSummary : "",
           distributionMode: params.distributionMode,
           platforms: params.platforms,
           runInstructions: params.runInstructions,

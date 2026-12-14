@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       mobileState: String(form.get("mobileState") || "pc_only"),
       aiTools: String(form.get("aiTools") || ""),
       parentId: String(form.get("parentId") || ""),
+      changeSummary: String(form.get("changeSummary") || ""),
       declaration: form.get("declaration") === "true",
     });
 
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
       mobileState: meta.mobileState,
       aiToolsRaw: meta.aiTools,
       manualParentIdRaw: meta.parentId,
+      changeSummary: meta.changeSummary,
     });
 
     return NextResponse.json({ ok: true, ...result });

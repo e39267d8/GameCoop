@@ -71,6 +71,7 @@ export const uploadMetaSchema = z.object({
     .trim()
     .regex(/^\d*$/, "原作编号必须为数字")
     .default(""),
+  changeSummary: z.string().trim().max(200, "改动说明最多 200 字").default(""),
   declaration: z.literal(true, {
     errorMap: () => ({ message: "请先勾选开源授权声明" }),
   }),

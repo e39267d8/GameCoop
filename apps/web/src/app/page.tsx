@@ -27,7 +27,12 @@ export default async function HomePage({
 }) {
   const { tab, mobile } = await searchParams;
   const activeTab =
-    tab === "featured" || tab === "web" || tab === "downloadable" ? tab : "all";
+    tab === "featured" ||
+    tab === "web" ||
+    tab === "downloadable" ||
+    tab === "trees"
+      ? tab
+      : "all";
   const mobileOnly = mobile === "1";
 
   const filtered = await listLiveGames({
@@ -38,11 +43,13 @@ export default async function HomePage({
         : activeTab === "downloadable"
         ? "downloadable"
         : undefined,
+    sortBy: activeTab === "trees" ? "most_derived" : "latest",
     mobileOnly,
   });
 
   const tabItems = [
     { key: "all", label: "全部最新", href: "/" },
+    { key: "trees", label: "🌿 活跃衍生树", href: "/?tab=trees" },
     { key: "web", label: "网页即玩", href: "/?tab=web" },
     { key: "downloadable", label: "本地下载", href: "/?tab=downloadable" },
     { key: "featured", label: "本周精选", href: "/?tab=featured" },
@@ -188,9 +195,16 @@ export default async function HomePage({
 
                   <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
                     <span className="truncate">by {game.authorNickname}</span>
-                    <span className="shrink-0 font-mono text-[11px]">
-                      {game.licenseCode} · #{game.id}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {game.derivativeCount > 0 && (
+                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                          🌿 {game.derivativeCount} 衍生
+                        </span>
+                      )}
+                      <span className="font-mono text-[11px]">
+                        {game.licenseCode} · #{game.id}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </Link>

@@ -30,6 +30,8 @@ export interface GameSummary {
   fileCount: number;
   isFeatured: boolean;
   parentId: number | null;
+  changeSummary: string;
+  derivativeCount: number;
 }
 
 export interface TreeNode {
@@ -41,6 +43,8 @@ export interface TreeNode {
   rootId: number | null;
   depth: number;
   licenseCode: string;
+  distributionMode: DistributionMode;
+  changeSummary: string;
   children: TreeNode[];
 }
 
@@ -48,41 +52,71 @@ export async function listLiveGames(filters?: {
   featuredOnly?: boolean;
   mobileOnly?: boolean;
   mode?: DistributionMode;
+  sortBy?: "latest" | "most_derived";
 }): Promise<GameSummary[]> {
-  const rows = await db
-    .select({
-      id: games.id,
-      slug: games.slug,
-      title: games.title,
-      description: games.description,
-      authorId: games.authorId,
-      authorNickname: users.nickname,
-      licenseCode: games.licenseCode,
-      licenseAssets: games.licenseAssets,
-      distributionMode: games.distributionMode,
-      platforms: games.platforms,
-      runInstructions: games.runInstructions,
-      repoUrl: games.repoUrl,
-      cover: games.cover,
-      mobileState: games.mobileState,
-      inputs: games.inputs,
-      currentVersionId: games.currentVersionId,
-      versionLabel: gameVersions.versionLabel,
-      sizeBytes: gameVersions.sizeBytes,
-      fileCount: gameVersions.fileCount,
-      isFeatured: games.isFeatured,
-      parentId: games.parentId,
-    })
-    .from(games)
-    .innerJoin(users, eq(games.authorId, users.id))
-    .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
-    .where(eq(games.status, "live"))
-    .orderBy(desc(games.isFeatured), desc(games.createdAt));
+  const [rows, derivRows] = await Promise.all([
+    db
+      .select({
+        id: games.id,
+        slug: games.slug,
+        title: games.title,
+        description: games.description,
+        authorId: games.authorId,
+        authorNickname: users.nickname,
+        licenseCode: games.licenseCode,
+        licenseAssets: games.licenseAssets,
+        distributionMode: games.distributionMode,
+        platforms: games.platforms,
+        runInstructions: games.runInstructions,
+        repoUrl: games.repoUrl,
+        cover: games.cover,
+        mobileState: games.mobileState,
+        inputs: games.inputs,
+        currentVersionId: games.currentVersionId,
+        versionLabel: gameVersions.versionLabel,
+        sizeBytes: gameVersions.sizeBytes,
+        fileCount: gameVersions.fileCount,
+        isFeatured: games.isFeatured,
+        parentId: games.parentId,
+        changeSummary: games.changeSummary,
+      })
+      .from(games)
+      .innerJoin(users, eq(games.authorId, users.id))
+      .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
+      .where(eq(games.status, "live"))
+      .orderBy(desc(games.isFeatured), desc(games.createdAt)),
+    db
+      .select({
+        rootId: games.rootId,
+        parentId: games.parentId,
+      })
+      .from(games)
+      .where(eq(games.status, "live")),
+  ]);
 
-  return rows
+  // Count total derivatives in each root tree & direct children per parent
+  const directCountMap = new Map<number, number>();
+  const treeExtraCountMap = new Map<number, number>();
+  for (const d of derivRows) {
+    if (d.parentId) {
+      directCountMap.set(d.parentId, (directCountMap.get(d.parentId) ?? 0) + 1);
+      if (d.rootId) {
+        treeExtraCountMap.set(
+          d.rootId,
+          (treeExtraCountMap.get(d.rootId) ?? 0) + 1
+        );
+      }
+    }
+  }
+
+  let list = rows
     .map((r) => ({
       ...r,
       currentVersionId: r.currentVersionId ?? 1,
+      derivativeCount:
+        r.parentId === null
+          ? treeExtraCountMap.get(r.id) ?? 0
+          : directCountMap.get(r.id) ?? 0,
     }))
     .filter((g) => {
       if (filters?.featuredOnly && !g.isFeatured) return false;
@@ -95,6 +129,14 @@ export async function listLiveGames(filters?: {
       }
       return true;
     });
+
+  if (filters?.sortBy === "most_derived") {
+    list = list
+      .filter((g) => g.parentId === null)
+      .sort((a, b) => b.derivativeCount - a.derivativeCount);
+  }
+
+  return list;
 }
 
 export async function getGameById(id: number): Promise<GameSummary | null> {
@@ -121,6 +163,7 @@ export async function getGameById(id: number): Promise<GameSummary | null> {
       fileCount: gameVersions.fileCount,
       isFeatured: games.isFeatured,
       parentId: games.parentId,
+      changeSummary: games.changeSummary,
     })
     .from(games)
     .innerJoin(users, eq(games.authorId, users.id))
@@ -133,6 +176,7 @@ export async function getGameById(id: number): Promise<GameSummary | null> {
   return {
     ...r,
     currentVersionId: r.currentVersionId ?? 1,
+    derivativeCount: 0,
   };
 }
 
@@ -269,6 +313,8 @@ export async function getDerivativeTree(gameId: number): Promise<{
       rootId: games.rootId,
       depth: games.depth,
       licenseCode: games.licenseCode,
+      distributionMode: games.distributionMode,
+      changeSummary: games.changeSummary,
     })
     .from(games)
     .innerJoin(users, eq(games.authorId, users.id))

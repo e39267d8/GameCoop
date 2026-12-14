@@ -42,6 +42,7 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
     "native" | "overlay" | "pc_only"
   >("pc_only");
   const [parentId, setParentId] = useState(parent ? String(parent.id) : "");
+  const [changeSummary, setChangeSummary] = useState("");
   const [aiTools, setAiTools] = useState("");
   const [declaration, setDeclaration] = useState(false);
 
@@ -83,6 +84,7 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
       form.append("licenseAssets", licenseAssets);
       form.append("mobileState", mobileState);
       form.append("parentId", parentId);
+      form.append("changeSummary", changeSummary);
       form.append("aiTools", aiTools);
       form.append("declaration", declaration ? "true" : "false");
 
@@ -275,6 +277,22 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
           />
         </div>
       </div>
+
+      {parentId.trim() !== "" && (
+        <div className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+          <label className="block text-xs font-semibold text-indigo-900">
+            🌿 这次改了什么（一句话改动说明，将直接展示在衍生树节点上）
+          </label>
+          <input
+            type="text"
+            maxLength={200}
+            value={changeSummary}
+            onChange={(e) => setChangeSummary(e.target.value)}
+            placeholder="例如：把主角换成了猫咪，新增了 3 个物理机关关卡与手机触屏支持"
+            className="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
+          />
+        </div>
+      )}
 
       <div className="space-y-1.5">
         <label className="block text-xs font-semibold">一句话介绍</label>

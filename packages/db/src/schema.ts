@@ -77,6 +77,7 @@ export const games = pgTable(
     rootId: integer("root_id").references((): AnyPgColumn => games.id),
     depth: integer("depth").notNull().default(0),
     diffRatio: real("diff_ratio"),
+    changeSummary: text("change_summary").notNull().default(""),
 
     // Playability & distribution metadata
     distributionMode: distributionModeEnum("distribution_mode")
