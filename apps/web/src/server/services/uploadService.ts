@@ -4,6 +4,7 @@ import {
   validateDerivativeLicense,
   type AssetLicense,
   type CodeLicense,
+  type DistributionMode,
   type MobileState,
 } from "@opengame/shared";
 import { getStorageProvider } from "@opengame/storage";
@@ -28,13 +29,21 @@ export async function publishUploadedGame(params: {
   fileBuffer: Uint8Array;
   title: string;
   description: string;
+  distributionMode: DistributionMode;
+  platforms: string[];
+  runInstructions: string;
+  repoUrl: string;
   licenseCode: CodeLicense;
   licenseAssets: AssetLicense;
   mobileState: MobileState;
   aiToolsRaw: string;
   manualParentIdRaw: string;
 }) {
-  const pkg = scanUploadedPackage(params.filename, params.fileBuffer);
+  const pkg = scanUploadedPackage(
+    params.filename,
+    params.fileBuffer,
+    params.distributionMode
+  );
 
   let parentId: number | null = null;
   if (params.manualParentIdRaw && /^\d+$/.test(params.manualParentIdRaw)) {
@@ -101,8 +110,16 @@ export async function publishUploadedGame(params: {
           parentId,
           rootId,
           depth,
-          mobileState: params.mobileState,
+          distributionMode: params.distributionMode,
+          platforms: params.platforms,
+          runInstructions: params.runInstructions,
+          repoUrl: params.repoUrl || null,
+          mobileState:
+            params.distributionMode === "downloadable"
+              ? "pc_only"
+              : params.mobileState,
           inputs:
+            params.distributionMode === "web_hosted" &&
             params.mobileState === "native"
               ? ["keyboard", "mouse", "touch"]
               : ["keyboard", "mouse"],

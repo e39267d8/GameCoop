@@ -17,9 +17,21 @@ export async function POST(req: NextRequest) {
       throw AppError.validation("请选择要上传的 .html 或 .zip 文件");
     }
 
+    const platformsRaw = String(form.get("platforms") || "").trim();
+    const platforms = platformsRaw
+      ? platformsRaw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+
     const meta = uploadMetaSchema.parse({
       title: String(form.get("title") || ""),
       description: String(form.get("description") || ""),
+      distributionMode: String(form.get("distributionMode") || "web_hosted"),
+      platforms,
+      runInstructions: String(form.get("runInstructions") || ""),
+      repoUrl: String(form.get("repoUrl") || ""),
       licenseCode: String(form.get("licenseCode") || "MIT"),
       licenseAssets: String(form.get("licenseAssets") || "CC BY 4.0"),
       mobileState: String(form.get("mobileState") || "pc_only"),
@@ -35,6 +47,10 @@ export async function POST(req: NextRequest) {
       fileBuffer: buffer,
       title: meta.title,
       description: meta.description,
+      distributionMode: meta.distributionMode,
+      platforms: meta.platforms,
+      runInstructions: meta.runInstructions,
+      repoUrl: meta.repoUrl,
       licenseCode: meta.licenseCode,
       licenseAssets: meta.licenseAssets,
       mobileState: meta.mobileState,

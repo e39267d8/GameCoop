@@ -45,3 +45,36 @@ test("blocks disallowed executable file extensions in ZIP", () => {
     (err) => err instanceof AppError && err.code === "VALIDATION_ERROR"
   );
 });
+
+test("downloadable mode accepts Blender/Python ZIP without index.html and detects parent in README", () => {
+  const zipped = zipSync({
+    "edinburgh/README.md": enc(
+      "<!-- gamecoop:parent=7 基于《爱丁堡》by w1379，MIT -->\n# Edinburgh"
+    ),
+    "edinburgh/build_city.py": enc("import bpy\nprint('hello')"),
+    "edinburgh/scene.blend": enc("BLENDER"),
+  });
+  const pkg = scanUploadedPackage("edinburgh.zip", zipped, "downloadable");
+  assert.equal(pkg.fileCount, 3);
+  assert.equal(pkg.detectedParentId, 7);
+  assert.equal(pkg.files.has("build_city.py"), true);
+});
+
+test("downloadable mode still blocks .exe and leaked API keys in Python files", () => {
+  const exeZip = zipSync({
+    "README.md": enc("# ok"),
+    "installer.exe": enc("MZ"),
+  });
+  assert.throws(
+    () => scanUploadedPackage("exe.zip", exeZip, "downloadable"),
+    (err) => err instanceof AppError && err.code === "VALIDATION_ERROR"
+  );
+
+  const leakZip = zipSync({
+    "main.py": enc('API_KEY = "sk-ant-1234567890abcdefghijklmnop"'),
+  });
+  assert.throws(
+    () => scanUploadedPackage("leak.zip", leakZip, "downloadable"),
+    (err) => err instanceof AppError && err.code === "VALIDATION_ERROR"
+  );
+});

@@ -10,6 +10,7 @@ import {
   listActiveTags,
 } from "@/server/services/ratingService";
 import { GamePlayer } from "@/components/GamePlayer";
+import { DownloadWorkCard } from "@/components/DownloadWorkCard";
 import { ContinueModal } from "@/components/ContinueModal";
 
 export default async function GamePage({
@@ -83,16 +84,32 @@ export default async function GamePage({
         </div>
       )}
 
-      <GamePlayer
-        gameId={game.id}
-        versionId={game.currentVersionId}
-        versionLabel={game.versionLabel}
-        title={game.title}
-        mobileState={game.mobileState}
-        fromParam={from}
-        availableTags={availableTags}
-        initialSummary={ratingSummary}
-      />
+      {game.distributionMode === "downloadable" ? (
+        <DownloadWorkCard
+          gameId={game.id}
+          versionId={game.currentVersionId}
+          versionLabel={game.versionLabel}
+          title={game.title}
+          platforms={game.platforms}
+          runInstructions={game.runInstructions}
+          repoUrl={game.repoUrl}
+          sizeBytes={game.sizeBytes}
+          fileCount={game.fileCount}
+          availableTags={availableTags}
+          initialSummary={ratingSummary}
+        />
+      ) : (
+        <GamePlayer
+          gameId={game.id}
+          versionId={game.currentVersionId}
+          versionLabel={game.versionLabel}
+          title={game.title}
+          mobileState={game.mobileState}
+          fromParam={from}
+          availableTags={availableTags}
+          initialSummary={ratingSummary}
+        />
+      )}
 
       {/* Core Action Bar: View Source / Download / Continue Building / Derivative Tree */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
@@ -114,6 +131,7 @@ export default async function GamePage({
             title={game.title}
             authorNickname={game.authorNickname}
             licenseCode={game.licenseCode}
+            distributionMode={game.distributionMode}
             isSingleSmallFile={inlineInfo.isSingleSmallFile}
             totalBytes={inlineInfo.totalBytes}
             fileCount={inlineInfo.fileCount}
@@ -125,6 +143,16 @@ export default async function GamePage({
           >
             衍生树 ({Math.max(treeInfo.totalNodes - 1, 0)})
           </Link>
+          {game.repoUrl && game.distributionMode === "web_hosted" && (
+            <a
+              href={game.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition"
+            >
+              开源仓库 ↗
+            </a>
+          )}
         </div>
         <div className="text-xs text-[var(--muted)]">
           {game.licenseCode} · 被接着做 {treeInfo.directChildrenCount} 次

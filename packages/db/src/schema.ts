@@ -24,6 +24,11 @@ export const mobileStateEnum = pgEnum("mobile_state", [
   "pc_only",
 ]);
 
+export const distributionModeEnum = pgEnum("distribution_mode", [
+  "web_hosted",
+  "downloadable",
+]);
+
 export const gameStatusEnum = pgEnum("game_status", [
   "review",
   "live",
@@ -73,7 +78,13 @@ export const games = pgTable(
     depth: integer("depth").notNull().default(0),
     diffRatio: real("diff_ratio"),
 
-    // Playability metadata
+    // Playability & distribution metadata
+    distributionMode: distributionModeEnum("distribution_mode")
+      .notNull()
+      .default("web_hosted"),
+    platforms: text("platforms").array().notNull().default([]),
+    runInstructions: text("run_instructions").notNull().default(""),
+    repoUrl: text("repo_url"),
     mobileState: mobileStateEnum("mobile_state").notNull().default("pc_only"),
     inputs: text("inputs").array().notNull().default([]),
     aiTools: text("ai_tools").array().notNull().default([]),

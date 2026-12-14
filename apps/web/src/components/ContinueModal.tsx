@@ -8,6 +8,7 @@ interface ContinueModalProps {
   title: string;
   authorNickname: string;
   licenseCode: string;
+  distributionMode?: "web_hosted" | "downloadable";
   isSingleSmallFile: boolean;
   totalBytes: number;
   fileCount: number;
@@ -49,6 +50,7 @@ export function ContinueModal({
   title,
   authorNickname,
   licenseCode,
+  distributionMode = "web_hosted",
   isSingleSmallFile,
   totalBytes,
   fileCount,
@@ -70,6 +72,23 @@ export function ContinueModal({
         ? inlineCode
         : "代码在我附带的压缩包里";
 
+    if (distributionMode === "downloadable") {
+      return `下面是 GameCoop 上的开源作品《${title}》的源码工程。
+作者：${authorNickname}　协议：${licenseCode}　原址：${shortUrl}
+
+请在这份工程的基础上，按我的要求修改，并遵守下面几条：
+1. 给出每个改动过的完整文件，并说明你改了哪些地方以及如何在本地运行。
+2. 不要硬编码任何 API Key 或私人密钥。
+3. 在 README.md 或主源码文件开头保留这行署名注释，并在下一行写上你这次改了什么：
+   <!-- gamecoop:parent=${gameId} 基于《${title}》by ${authorNickname}，${licenseCode} -->
+
+我的要求：
+${reqText}
+
+代码：
+${codeSection}`;
+    }
+
     return `下面是 GameCoop 上的开源游戏《${title}》的完整代码。
 作者：${authorNickname}　协议：${licenseCode}　原址：${shortUrl}
 
@@ -87,6 +106,7 @@ ${reqText}
 ${codeSection}`;
   }, [
     authorNickname,
+    distributionMode,
     gameId,
     inlineCode,
     isSingleSmallFile,

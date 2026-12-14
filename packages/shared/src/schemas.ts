@@ -3,6 +3,7 @@ import {
   ASSET_LICENSES,
   CLIENT_EVENT_NAMES,
   CODE_LICENSES,
+  DISTRIBUTION_MODES,
   GAME_STATUSES,
   MAX_RATING_TAGS,
   MOBILE_STATES,
@@ -50,6 +51,17 @@ export const clientEventSchema = z.object({
 export const uploadMetaSchema = z.object({
   title: z.string().trim().min(1, "请填写作品标题").max(60, "标题最多 60 字"),
   description: z.string().trim().max(400).default(""),
+  distributionMode: z.enum(DISTRIBUTION_MODES).default("web_hosted"),
+  platforms: z.array(z.string().trim().max(32)).max(8).default([]),
+  runInstructions: z.string().trim().max(2000).default(""),
+  repoUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v),
+      "开源仓库链接必须以 http:// 或 https:// 开头"
+    )
+    .default(""),
   licenseCode: z.enum(CODE_LICENSES).default("MIT"),
   licenseAssets: z.enum(ASSET_LICENSES).default("CC BY 4.0"),
   mobileState: z.enum(MOBILE_STATES).default("pc_only"),

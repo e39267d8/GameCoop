@@ -1,5 +1,14 @@
 import crypto from "node:crypto";
-import { db, devices, playSessions, ratings, ratingTags, tags } from "@opengame/db";
+import {
+  db,
+  devices,
+  games,
+  gameVersions,
+  playSessions,
+  ratings,
+  ratingTags,
+  tags,
+} from "@opengame/db";
 import { AppError, RATING_MIN_ACTIVE_SECONDS } from "@opengame/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 
@@ -140,24 +149,51 @@ export async function submitRating(params: {
   const uniqueTags = Array.from(new Set(params.tagIds)).slice(0, 3);
 
   return db.transaction(async (tx) => {
-    const [playRow] = await tx
+    // Check distribution mode of the version's game
+    const [verRow] = await tx
       .select({
-        totalActive: sql<number>`coalesce(sum(${playSessions.activeSeconds}), 0)::int`,
+        distributionMode: games.distributionMode,
       })
-      .from(playSessions)
-      .where(
-        and(
-          eq(playSessions.deviceId, params.deviceId),
-          eq(playSessions.versionId, params.versionId)
-        )
-      );
+      .from(gameVersions)
+      .innerJoin(games, eq(gameVersions.gameId, games.id))
+      .where(eq(gameVersions.id, params.versionId))
+      .limit(1);
 
-    const serverActive = playRow?.totalActive ?? 0;
-    if (serverActive < RATING_MIN_ACTIVE_SECONDS) {
-      throw AppError.forbidden(
-        `有效游玩满 ${RATING_MIN_ACTIVE_SECONDS} 秒后才可以评价（当前记录 ${serverActive} 秒）`,
-        { activeSeconds: serverActive }
-      );
+    if (!verRow) {
+      throw AppError.notFound("找不到该作品版本");
+    }
+
+    // Ensure device exists (downloadable works may rate without iframe heartbeat)
+    await tx
+      .insert(devices)
+      .values({
+        id: params.deviceId,
+        deviceClass: "desktop",
+        ipHash: "",
+        uaHash: "",
+      })
+      .onConflictDoNothing({ target: devices.id });
+
+    if (verRow.distributionMode === "web_hosted") {
+      const [playRow] = await tx
+        .select({
+          totalActive: sql<number>`coalesce(sum(${playSessions.activeSeconds}), 0)::int`,
+        })
+        .from(playSessions)
+        .where(
+          and(
+            eq(playSessions.deviceId, params.deviceId),
+            eq(playSessions.versionId, params.versionId)
+          )
+        );
+
+      const serverActive = playRow?.totalActive ?? 0;
+      if (serverActive < RATING_MIN_ACTIVE_SECONDS) {
+        throw AppError.forbidden(
+          `有效游玩满 ${RATING_MIN_ACTIVE_SECONDS} 秒后才可以评价（当前记录 ${serverActive} 秒）`,
+          { activeSeconds: serverActive }
+        );
+      }
     }
 
     const [savedRating] = await tx

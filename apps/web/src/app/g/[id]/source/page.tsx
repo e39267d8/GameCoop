@@ -119,6 +119,7 @@ export default async function SourcePage({
             title={game.title}
             authorNickname={game.authorNickname}
             licenseCode={game.licenseCode}
+            distributionMode={game.distributionMode}
             isSingleSmallFile={inlineInfo.isSingleSmallFile}
             totalBytes={inlineInfo.totalBytes}
             fileCount={inlineInfo.fileCount}

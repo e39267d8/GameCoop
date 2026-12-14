@@ -1,10 +1,12 @@
 import path from "node:path";
 import { unzipSync } from "fflate";
 import {
+  ALLOWED_DOWNLOADABLE_EXTENSIONS,
   ALLOWED_STATIC_EXTENSIONS,
   AppError,
   MAX_UPLOAD_BYTES,
   TEXT_FILE_EXTENSIONS,
+  type DistributionMode,
 } from "@opengame/shared";
 
 const API_KEY_PATTERNS: Array<{ label: string; regex: RegExp }> = [
@@ -38,7 +40,8 @@ function normalizeRelPath(raw: string): string {
 
 export function scanUploadedPackage(
   filename: string,
-  buffer: Uint8Array
+  buffer: Uint8Array,
+  distributionMode: DistributionMode = "web_hosted"
 ): ScannedPackage {
   if (buffer.byteLength === 0) {
     throw AppError.validation("上传的文件为空");
@@ -49,10 +52,12 @@ export function scanUploadedPackage(
 
   const lowerName = filename.toLowerCase();
   const rawFiles = new Map<string, Uint8Array>();
+  const allowedExts =
+    distributionMode === "downloadable"
+      ? ALLOWED_DOWNLOADABLE_EXTENSIONS
+      : ALLOWED_STATIC_EXTENSIONS;
 
-  if (lowerName.endsWith(".html") || lowerName.endsWith(".htm")) {
-    rawFiles.set("index.html", buffer);
-  } else if (lowerName.endsWith(".zip")) {
+  if (lowerName.endsWith(".zip")) {
     let entries: Record<string, Uint8Array>;
     try {
       entries = unzipSync(buffer);
@@ -89,13 +94,29 @@ export function scanUploadedPackage(
         : item.path;
       rawFiles.set(finalPath, item.data);
     }
+  } else if (distributionMode === "web_hosted") {
+    if (lowerName.endsWith(".html") || lowerName.endsWith(".htm")) {
+      rawFiles.set("index.html", buffer);
+    } else {
+      throw AppError.validation(
+        "网页即玩作品只支持上传单个 .html 文件或 .zip 压缩包"
+      );
+    }
   } else {
-    throw AppError.validation("只支持上传单个 .html 文件或 .zip 压缩包");
+    // Downloadable mode: allow single allowed source/project file or .zip
+    const safeName = normalizeRelPath(path.basename(filename));
+    const singleExt = path.extname(safeName).toLowerCase();
+    if (!allowedExts.has(singleExt)) {
+      throw AppError.validation(
+        `不支持的文件类型：${safeName}。请打包为 .zip 或上传受支持的开源工程文件`
+      );
+    }
+    rawFiles.set(safeName, buffer);
   }
 
-  if (!rawFiles.has("index.html")) {
+  if (distributionMode === "web_hosted" && !rawFiles.has("index.html")) {
     throw AppError.validation(
-      "根目录必须包含 index.html（如打包了文件夹，请确保里面有 index.html）"
+      "网页即玩作品的根目录必须包含 index.html（如打包了文件夹，请确保里面有 index.html）"
     );
   }
 
@@ -111,9 +132,11 @@ export function scanUploadedPackage(
     }
 
     const ext = path.extname(relPath).toLowerCase();
-    if (!ALLOWED_STATIC_EXTENSIONS.has(ext)) {
+    if (!allowedExts.has(ext)) {
       throw AppError.validation(
-        `包含不支持的文件类型：${relPath}（仅支持网页静态资源文件）`
+        distributionMode === "downloadable"
+          ? `包含不支持或高风险文件类型：${relPath}（为安全起见暂不托管 .exe/.dll 等二进制可执行文件，请上传源码或通过 GitHub Releases 链接提供安装包）`
+          : `包含不支持的文件类型：${relPath}（仅支持网页静态资源文件）`
       );
     }
 
@@ -141,7 +164,7 @@ export function scanUploadedPackage(
         }
       }
 
-      if (relPath === "index.html" && detectedParentId === null) {
+      if (detectedParentId === null) {
         const parentMatch = /(?:opengame|gamecoop):parent=(\d+)/i.exec(text);
         if (parentMatch) {
           const parsed = Number(parentMatch[1]);

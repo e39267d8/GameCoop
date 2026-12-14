@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  TARGET_PLATFORMS,
+  type DistributionMode,
+} from "@opengame/shared";
 
 interface ParentInfo {
   id: number;
@@ -18,9 +22,14 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
   const codeLocked = parent?.licenseCode === "GPL-3.0";
   const assetLocked = parent?.licenseAssets === "CC BY-SA 4.0";
 
+  const [distributionMode, setDistributionMode] =
+    useState<DistributionMode>("web_hosted");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [platforms, setPlatforms] = useState<string[]>([]);
+  const [runInstructions, setRunInstructions] = useState("");
+  const [repoUrl, setRepoUrl] = useState("");
   const [licenseCode, setLicenseCode] = useState(
     codeLocked ? "GPL-3.0" : "MIT"
   );
@@ -41,10 +50,16 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
     status: string;
   } | null>(null);
 
+  const togglePlatform = (p: string) => {
+    setPlatforms((prev) =>
+      prev.includes(p) ? prev.filter((item) => item !== p) : [...prev, p]
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("请先选择 .html 或 .zip 文件");
+      setError("请先选择要上传的作品文件");
       return;
     }
     setSubmitting(true);
@@ -55,6 +70,10 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
       form.append("file", file);
       form.append("title", title);
       form.append("description", description);
+      form.append("distributionMode", distributionMode);
+      form.append("platforms", platforms.join(","));
+      form.append("runInstructions", runInstructions);
+      form.append("repoUrl", repoUrl);
       form.append("licenseCode", licenseCode);
       form.append("licenseAssets", licenseAssets);
       form.append("mobileState", mobileState);
@@ -92,7 +111,7 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
         </h2>
         <p className="text-sm text-[var(--muted)] leading-relaxed">
           {success.status === "live"
-            ? `作品编号 #${success.gameId} 已自动发布，正在跳转游戏页...`
+            ? `作品编号 #${success.gameId} 已自动发布，正在跳转作品页...`
             : `作品编号 #${success.gameId} 已通过安全扫描，审核员将在 24 小时内审核放行。`}
         </p>
         <div className="flex gap-3">
@@ -128,40 +147,89 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
         </div>
       )}
 
+      {/* Dual Distribution Mode Switcher */}
+      <div className="space-y-2">
+        <label className="block text-xs font-semibold">作品分发方式 *</label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setDistributionMode("web_hosted")}
+            className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+              distributionMode === "web_hosted"
+                ? "border-[var(--accent)] bg-[var(--accent-soft)]/60"
+                : "border-[var(--line)] bg-[var(--bg)] hover:border-slate-400"
+            }`}
+          >
+            <div className="font-semibold text-sm">🌐 网页即玩</div>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              浏览器直接打开运行（HTML5 / Canvas / Three.js / WebGL，根目录须含
+              index.html）
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDistributionMode("downloadable")}
+            className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+              distributionMode === "downloadable"
+                ? "border-[var(--accent)] bg-[var(--accent-soft)]/60"
+                : "border-[var(--line)] bg-[var(--bg)] hover:border-slate-400"
+            }`}
+          >
+            <div className="font-semibold text-sm">📦 本地下载运行</div>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              一键下载到本地运行（Blender / Python / Godot / Unity / 3D
+              场景等大型开源工程，不要求 index.html）
+            </p>
+          </button>
+        </div>
+      </div>
+
       <div className="space-y-1.5">
         <label className="block text-xs font-semibold">
-          游戏文件（单个 .html 或 .zip，上限 50 MB）*
+          {distributionMode === "web_hosted"
+            ? "游戏文件（单个 .html 或 .zip，上限 50 MB）*"
+            : "开源工程包（.zip 或源码文件，上限 50 MB）*"}
         </label>
         <input
           type="file"
           required
-          accept=".html,.htm,.zip"
+          accept={
+            distributionMode === "web_hosted"
+              ? ".html,.htm,.zip"
+              : ".zip,.py,.blend,.html,.js,.ts,.gd,.cs,.cpp,.lua,.md"
+          }
           onChange={(e) => setFile(e.target.files?.[0] || null)}
           className="block w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
         />
         <p className="text-[11px] text-[var(--muted)]">
-          ZIP 根目录必须有 <code>index.html</code>。系统会自动扫描并拦截疑似
-          API Key，防止泄露密钥。
+          {distributionMode === "web_hosted"
+            ? "ZIP 根目录必须有 index.html（Vite/Three.js 工程请打包 dist 目录）。系统会自动拦截疑似 API Key。"
+            : "支持源码、脚本与 3D 工程文件（暂不托管 .exe/.dll 等可执行二进制，如需提供安装包可填下方 GitHub 仓库链接）。"}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">游戏标题 *</label>
+          <label className="block text-xs font-semibold">作品标题 *</label>
           <input
             type="text"
             required
             maxLength={60}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="例如：猫咪弹弹球 双人版"
+            placeholder={
+              distributionMode === "web_hosted"
+                ? "例如：猫咪弹弹球 双人版"
+                : "例如：雨后爱丁堡 3D 老城场景"
+            }
             className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
           />
         </div>
 
         <div className="space-y-1.5">
           <label className="block text-xs font-semibold">
-            原作编号（衍生作品填，留空会自动检测 HTML 注释）
+            原作编号（衍生作品填，留空会自动检测注释）
           </label>
           <input
             type="text"
@@ -181,10 +249,53 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
           maxLength={400}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="介绍下怎么玩，或者你在原作基础上改了什么..."
+          placeholder="介绍下作品亮点、怎么玩，或者你在原作基础上改了什么..."
           className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
         />
       </div>
+
+      {distributionMode === "downloadable" && (
+        <div className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4">
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold">
+              运行环境 / 平台标签（可多选）
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {TARGET_PLATFORMS.map((p) => {
+                const active = platforms.includes(p);
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => togglePlatform(p)}
+                    className={`rounded-full border px-2.5 py-1 text-xs transition cursor-pointer ${
+                      active
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                        : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">
+              如何在本地运行（给玩家的启动步骤）
+            </label>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              value={runInstructions}
+              onChange={(e) => setRunInstructions(e.target.value)}
+              placeholder={"例如：\n1. 安装 Blender 4.2+\n2. 解压后打开 scene.blend 或运行 blender --python build.py"}
+              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
@@ -219,33 +330,59 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
           </select>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">手机支持情况 *</label>
-          <select
-            value={mobileState}
-            onChange={(e) =>
-              setMobileState(e.target.value as "native" | "overlay" | "pc_only")
-            }
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
-          >
-            <option value="native">手机可玩（自带触屏操作）</option>
-            <option value="overlay">虚拟键位可玩（需方向键+空格）</option>
-            <option value="pc_only">仅电脑</option>
-          </select>
-        </div>
+        {distributionMode === "web_hosted" ? (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">手机支持情况 *</label>
+            <select
+              value={mobileState}
+              onChange={(e) =>
+                setMobileState(
+                  e.target.value as "native" | "overlay" | "pc_only"
+                )
+              }
+              className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+            >
+              <option value="native">手机可玩（自带触屏操作）</option>
+              <option value="overlay">虚拟键位可玩（需方向键+空格）</option>
+              <option value="pc_only">仅电脑</option>
+            </select>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">运行方式</label>
+            <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--muted)]">
+              本地电脑下载运行
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="space-y-1.5">
-        <label className="block text-xs font-semibold">
-          使用的 AI 工具（可选，逗号分隔）
-        </label>
-        <input
-          type="text"
-          value={aiTools}
-          onChange={(e) => setAiTools(e.target.value)}
-          placeholder="例如：GPT, Claude, DeepSeek, Cursor"
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold">
+            开源源码仓库链接（GitHub / Gitee，可选）
+          </label>
+          <input
+            type="url"
+            value={repoUrl}
+            onChange={(e) => setRepoUrl(e.target.value)}
+            placeholder="https://github.com/..."
+            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold">
+            使用的 AI 工具（可选，逗号分隔）
+          </label>
+          <input
+            type="text"
+            value={aiTools}
+            onChange={(e) => setAiTools(e.target.value)}
+            placeholder="例如：GPT-6.3, Claude, DeepSeek, Cursor"
+            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+          />
+        </div>
       </div>
 
       <label className="flex items-start gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 text-xs cursor-pointer">

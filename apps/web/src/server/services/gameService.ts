@@ -2,6 +2,7 @@ import { db, games, gameVersions, users } from "@opengame/db";
 import { getStorageProvider, type StoredFileEntry } from "@opengame/storage";
 import {
   INLINE_PROMPT_LIMIT_BYTES,
+  type DistributionMode,
   type MobileState,
 } from "@opengame/shared";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
@@ -16,10 +17,16 @@ export interface GameSummary {
   authorNickname: string;
   licenseCode: string;
   licenseAssets: string;
+  distributionMode: DistributionMode;
+  platforms: string[];
+  runInstructions: string;
+  repoUrl: string | null;
   mobileState: MobileState;
   inputs: string[];
   currentVersionId: number;
   versionLabel: string;
+  sizeBytes: number;
+  fileCount: number;
   isFeatured: boolean;
   parentId: number | null;
 }
@@ -39,6 +46,7 @@ export interface TreeNode {
 export async function listLiveGames(filters?: {
   featuredOnly?: boolean;
   mobileOnly?: boolean;
+  mode?: DistributionMode;
 }): Promise<GameSummary[]> {
   const rows = await db
     .select({
@@ -50,10 +58,16 @@ export async function listLiveGames(filters?: {
       authorNickname: users.nickname,
       licenseCode: games.licenseCode,
       licenseAssets: games.licenseAssets,
+      distributionMode: games.distributionMode,
+      platforms: games.platforms,
+      runInstructions: games.runInstructions,
+      repoUrl: games.repoUrl,
       mobileState: games.mobileState,
       inputs: games.inputs,
       currentVersionId: games.currentVersionId,
       versionLabel: gameVersions.versionLabel,
+      sizeBytes: gameVersions.sizeBytes,
+      fileCount: gameVersions.fileCount,
       isFeatured: games.isFeatured,
       parentId: games.parentId,
     })
@@ -70,7 +84,13 @@ export async function listLiveGames(filters?: {
     }))
     .filter((g) => {
       if (filters?.featuredOnly && !g.isFeatured) return false;
-      if (filters?.mobileOnly && g.mobileState === "pc_only") return false;
+      if (filters?.mode && g.distributionMode !== filters.mode) return false;
+      if (
+        filters?.mobileOnly &&
+        (g.distributionMode !== "web_hosted" || g.mobileState === "pc_only")
+      ) {
+        return false;
+      }
       return true;
     });
 }
@@ -86,10 +106,16 @@ export async function getGameById(id: number): Promise<GameSummary | null> {
       authorNickname: users.nickname,
       licenseCode: games.licenseCode,
       licenseAssets: games.licenseAssets,
+      distributionMode: games.distributionMode,
+      platforms: games.platforms,
+      runInstructions: games.runInstructions,
+      repoUrl: games.repoUrl,
       mobileState: games.mobileState,
       inputs: games.inputs,
       currentVersionId: games.currentVersionId,
       versionLabel: gameVersions.versionLabel,
+      sizeBytes: gameVersions.sizeBytes,
+      fileCount: gameVersions.fileCount,
       isFeatured: games.isFeatured,
       parentId: games.parentId,
     })

@@ -14,9 +14,21 @@ export type MobileState = (typeof MOBILE_STATES)[number];
 export const GAME_STATUSES = ["review", "live", "hidden", "folded"] as const;
 export type GameStatus = (typeof GAME_STATUSES)[number];
 
-// Future-ready distribution modes (browser playable vs downloadable local project)
+// Dual distribution modes: browser instant-play vs Steam-like local download
 export const DISTRIBUTION_MODES = ["web_hosted", "downloadable"] as const;
 export type DistributionMode = (typeof DISTRIBUTION_MODES)[number];
+
+export const TARGET_PLATFORMS = [
+  "Windows",
+  "macOS",
+  "Linux",
+  "Blender",
+  "Python",
+  "Godot",
+  "Unity",
+  "Three.js / Web",
+] as const;
+export type TargetPlatform = (typeof TARGET_PLATFORMS)[number];
 
 export const CLIENT_EVENT_NAMES = [
   "view_source",
@@ -71,6 +83,54 @@ export const ALLOWED_STATIC_EXTENSIONS = new Set([
   ".xml",
 ]);
 
+export const ALLOWED_DOWNLOADABLE_EXTENSIONS = new Set([
+  ...ALLOWED_STATIC_EXTENSIONS,
+  // Source code & scripts
+  ".py",
+  ".ts",
+  ".tsx",
+  ".jsx",
+  ".vue",
+  ".svelte",
+  ".gd",
+  ".tscn",
+  ".tres",
+  ".godot",
+  ".cs",
+  ".cpp",
+  ".c",
+  ".h",
+  ".hpp",
+  ".rs",
+  ".go",
+  ".lua",
+  ".java",
+  ".kt",
+  ".swift",
+  ".sh",
+  // Configs & docs
+  ".yml",
+  ".yaml",
+  ".toml",
+  ".ini",
+  ".cfg",
+  ".env.example",
+  ".pdf",
+  ".csv",
+  // 3D & media assets
+  ".blend",
+  ".obj",
+  ".fbx",
+  ".mtl",
+  ".stl",
+  ".dae",
+  ".ply",
+  ".hdr",
+  ".exr",
+  ".mp4",
+  ".webm",
+]);
+
 export const TEXT_FILE_EXTENSIONS = new Set([
   ".html",
   ".htm",
@@ -89,6 +149,24 @@ export const TEXT_FILE_EXTENSIONS = new Set([
   ".glsl",
   ".vert",
   ".frag",
+  ".py",
+  ".gd",
+  ".tscn",
+  ".tres",
+  ".cs",
+  ".cpp",
+  ".c",
+  ".h",
+  ".hpp",
+  ".rs",
+  ".go",
+  ".lua",
+  ".sh",
+  ".yml",
+  ".yaml",
+  ".toml",
+  ".ini",
+  ".cfg",
 ]);
 
 export const SAFE_COMMON_CDNS = new Set([
