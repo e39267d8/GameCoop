@@ -32,15 +32,15 @@ export default async function UploadPage({
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="space-y-1 border-b border-[var(--line)] pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--fg)]">
+    <div className="mx-auto max-w-2xl pb-16">
+      <header className="mb-9 border-b border-[var(--line)] pb-6">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[var(--fg)] sm:text-[34px]">
           发布开源作品
         </h1>
-        <p className="text-xs text-[var(--muted)]">
+        <p className="mt-3 text-[15px] leading-[1.8] text-[var(--muted)]">
           网页作品或本地工程都可以。发布后源码公开，其他人可以下载并接着做。
         </p>
-      </div>
+      </header>
       <UploadForm parent={parentInfo} />
     </div>
   );

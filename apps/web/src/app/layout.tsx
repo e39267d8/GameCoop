@@ -55,23 +55,14 @@ export default async function RootLayout({
                   >
                     {user.nickname}
                   </Link>
-                  <span className="text-[var(--line-strong)]">|</span>
-                  <Link
-                    href={`/u/${user.id}`}
-                    className="hidden sm:inline text-[var(--muted)] hover:text-[var(--fg)] transition"
-                  >
-                    我的作品
-                  </Link>
                   {(user.role === "admin" || user.role === "reviewer") && (
                     <>
-                      <span className="hidden sm:inline text-[var(--line-strong)]">
-                        |
-                      </span>
+                      <span className="text-[var(--line-strong)]">|</span>
                       <Link
                         href="/admin"
-                        className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-medium text-[var(--accent)] hover:opacity-90"
+                        className="text-[var(--muted)] hover:text-[var(--fg)] transition"
                       >
-                        审核
+                        后台
                       </Link>
                     </>
                   )}

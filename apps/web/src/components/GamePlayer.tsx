@@ -236,10 +236,10 @@ export function GamePlayer({
           />
         </div>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#181917] px-3.5 py-2 text-xs text-white/75">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#181917] px-3.5 py-2 text-[12px] text-white/75">
           <div className="flex items-center gap-2">
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-1.5 w-1.5 rounded-full ${
                 shimReady
                   ? isActive
                     ? "bg-[#4ade80]"
@@ -258,13 +258,13 @@ export function GamePlayer({
               type="button"
               onClick={() => setShowSandboxInfo((v) => !v)}
               aria-label="隔离域说明"
-              className="inline-flex items-center rounded p-1 text-white/50 hover:bg-white/10 hover:text-white transition cursor-pointer"
+              className="inline-flex items-center rounded p-1 text-white/45 hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               <Info className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {mobileState === "overlay" && (
               <button
                 type="button"
@@ -272,7 +272,7 @@ export function GamePlayer({
                 className={`inline-flex items-center gap-1 rounded px-2.5 py-1 transition cursor-pointer ${
                   useOverlay
                     ? "bg-white/15 text-white"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                    : "text-white/70 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Gamepad2 className="h-3.5 w-3.5" />
@@ -282,7 +282,7 @@ export function GamePlayer({
             <button
               type="button"
               onClick={handleRestart}
-              className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-white/75 hover:bg-white/10 hover:text-white transition cursor-pointer"
+              className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-white/70 hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>重新开始{restarts > 0 ? ` ${restarts}` : ""}</span>
@@ -290,7 +290,7 @@ export function GamePlayer({
             <button
               type="button"
               onClick={handleFullscreen}
-              className="inline-flex items-center gap-1 rounded bg-white/15 px-2.5 py-1 font-medium text-white hover:bg-white/25 transition cursor-pointer"
+              className="inline-flex items-center gap-1 rounded bg-white/12 px-2.5 py-1 font-medium text-white hover:bg-white/20 transition cursor-pointer"
             >
               <Maximize2 className="h-3.5 w-3.5" />
               <span>全屏</span>
@@ -298,7 +298,7 @@ export function GamePlayer({
           </div>
 
           {showSandboxInfo && (
-            <div className="absolute bottom-11 left-3 z-10 max-w-sm rounded-md border border-white/15 bg-[#141413] px-3 py-2 text-[11px] text-white/80 shadow-lg">
+            <div className="absolute bottom-11 left-3 z-10 max-w-sm rounded-md border border-white/15 bg-[#141413] px-3 py-2 text-[11px] leading-relaxed text-white/80 shadow-lg">
               游戏运行在隔离域名{" "}
               <code className="font-mono-num text-white">{expectedOrigin}</code>{" "}
               下，无法读取本站数据。
@@ -307,26 +307,38 @@ export function GamePlayer({
         </div>
       </div>
 
-      {/* 30-second playtime & rating panel */}
-      <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-4">
+      {/* Unboxed editorial 30s playtime & rating strip */}
+      <div className="border-b border-[var(--line)] pb-4 space-y-4">
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-[var(--fg)] font-mono-num">
+          <div className="h-[2px] w-full overflow-hidden bg-[var(--line)]">
+            <div
+              className="h-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${unlockProgress}%` }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12px]">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <span className="font-mono-num font-medium text-[var(--fg)]">
                 有效游玩 {Math.min(activeSeconds, 30)} / 30 秒
               </span>
               <span className="text-[var(--muted)]">
                 只计算真正在操作的时长
               </span>
             </div>
-            <div className="flex items-center gap-3">
+
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               {initialSummary.totalRatings > 0 && (
                 <span className="text-[var(--muted)]">
                   好评率{" "}
-                  <strong className="font-mono-num text-[var(--fg)]">
+                  <span className="font-mono-num font-medium text-[var(--fg)]">
                     {initialSummary.recommendRate}%
-                  </strong>{" "}
-                  · {initialSummary.totalRatings} 人评价
+                  </span>
+                  <span className="mx-1 text-[var(--line-strong)]">·</span>
+                  <span className="font-mono-num">
+                    {initialSummary.totalRatings}
+                  </span>{" "}
+                  人评价
                 </span>
               )}
               <span
@@ -340,54 +352,57 @@ export function GamePlayer({
               </span>
             </div>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
-            <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-              style={{ width: `${unlockProgress}%` }}
-            />
-          </div>
         </div>
 
         {canRate && (
-          <div className="space-y-3.5 border-t border-[var(--line)] pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[var(--fg)]">
+          <div className="space-y-4 border-t border-[var(--line)] pt-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[13px] text-[var(--fg)]">
                 你会推荐这款作品吗？
               </span>
-              <button
-                type="button"
-                onClick={() => setRecommend(true)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  recommend === true
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
-                }`}
-              >
-                <ThumbsUp className="h-3.5 w-3.5" />
-                <span>推荐</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRecommend(false)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  recommend === false
-                    ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
-                }`}
-              >
-                <ThumbsDown className="h-3.5 w-3.5" />
-                <span>不推荐</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRecommend(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                    recommend === true
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
+                  }`}
+                >
+                  <ThumbsUp className="h-3.5 w-3.5" />
+                  <span>推荐</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecommend(false)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                    recommend === false
+                      ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
+                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
+                  }`}
+                >
+                  <ThumbsDown className="h-3.5 w-3.5" />
+                  <span>不推荐</span>
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between text-[var(--muted)]">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
                 <span>标签（最多 3 个）</span>
                 <span className="font-mono-num">{selectedTags.length} / 3</span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {posTags.map((tag) => {
+              <div className="flex flex-wrap gap-1.5 text-[12px]">
+                {[...posTags, ...negTags, ...issueTags].map((tag) => {
                   const active = selectedTags.includes(tag.id);
+                  const activeClass =
+                    tag.polarity === "pos"
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                      : tag.polarity === "neg"
+                      ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)] font-medium"
+                      : "border-[var(--fg)] bg-[var(--fg)] text-white font-medium";
+
                   return (
                     <button
                       key={tag.id}
@@ -395,42 +410,8 @@ export function GamePlayer({
                       onClick={() => toggleTag(tag.id)}
                       className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
                         active
-                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
-                      }`}
-                    >
-                      {tag.name}
-                    </button>
-                  );
-                })}
-                {negTags.map((tag) => {
-                  const active = selectedTags.includes(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
-                        active
-                          ? "border-[var(--warn)] bg-[var(--warn)] text-white"
-                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--warn)] hover:text-[var(--fg)]"
-                      }`}
-                    >
-                      {tag.name}
-                    </button>
-                  );
-                })}
-                {issueTags.map((tag) => {
-                  const active = selectedTags.includes(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
-                        active
-                          ? "border-[var(--fg)] bg-[var(--fg)] text-white"
-                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--fg)]"
+                          ? activeClass
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
                       }`}
                     >
                       {tag.name}
@@ -440,18 +421,18 @@ export function GamePlayer({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 disabled={submittingRating}
                 onClick={handleSubmitRating}
-                className="rounded-md bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
+                className="rounded-md bg-[var(--fg)] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:opacity-85 disabled:opacity-50 cursor-pointer"
               >
                 {submittingRating ? "提交中…" : "提交评价"}
               </button>
               {ratingMessage && (
                 <span
-                  className={`text-xs ${
+                  className={`text-[12px] ${
                     ratingMessage.type === "ok"
                       ? "text-[var(--accent)]"
                       : "text-[var(--danger)]"
@@ -466,8 +447,8 @@ export function GamePlayer({
       </div>
 
       {runtimeErrors.length > 0 && (
-        <div className="rounded-lg border border-red-200 bg-[var(--danger-soft)] p-3 text-xs text-[var(--danger)]">
-          <div className="font-semibold mb-1">运行时错误</div>
+        <div className="border-l-2 border-[var(--danger)] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12px] text-[var(--danger)]">
+          <div className="font-medium mb-1">运行时错误</div>
           <ul className="list-disc pl-4 space-y-0.5 font-mono-num">
             {runtimeErrors.map((err, i) => (
               <li key={i}>{err}</li>

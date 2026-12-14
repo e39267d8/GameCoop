@@ -128,15 +128,10 @@ export function DownloadWorkCard({
         <div className="p-5 sm:p-6 space-y-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded bg-[#4ade80]/15 px-2 py-0.5 font-medium text-[#4ade80]">
-                  下载运行
-                </span>
-                <span className="font-mono-num text-white/55">
-                  {versionLabel} · {fileCount} 个文件 · {formatSize(sizeBytes)}
-                </span>
+              <div className="font-mono-num text-[12px] text-white/55">
+                {versionLabel} · {fileCount} 个文件 · {formatSize(sizeBytes)}
               </div>
-              <h2 className="text-lg font-bold tracking-tight text-white">
+              <h2 className="text-[18px] font-semibold tracking-tight text-white">
                 下载《{title}》，在本地运行
               </h2>
               {platforms.length > 0 && (
@@ -144,7 +139,7 @@ export function DownloadWorkCard({
                   {platforms.map((p) => (
                     <span
                       key={p}
-                      className="rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-white/80"
+                      className="rounded border border-white/15 px-2 py-0.5 text-[11px] text-white/75"
                     >
                       {p}
                     </span>
@@ -157,7 +152,7 @@ export function DownloadWorkCard({
               <a
                 href={`/api/games/${gameId}/download?format=zip`}
                 onClick={() => setDownloaded(true)}
-                className="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition"
+                className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-[13px] font-semibold text-[#141413] hover:bg-white/90 transition"
               >
                 <Download className="h-4 w-4" />
                 <span>下载作品包 · {formatSize(sizeBytes)}</span>
@@ -167,7 +162,7 @@ export function DownloadWorkCard({
                   href={repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3.5 py-2.5 text-xs font-medium text-white/90 hover:border-white/40 transition"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/20 px-3.5 py-2 text-[13px] font-medium text-white/85 hover:border-white/40 hover:text-white transition"
                 >
                   <span>仓库</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -176,17 +171,17 @@ export function DownloadWorkCard({
             </div>
           </div>
 
-          <div className="rounded-md border border-white/10 bg-black/30 p-4 space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80">
-              <Terminal className="h-3.5 w-3.5 text-[#4ade80]" />
+          <div className="border-t border-white/10 pt-4 space-y-2">
+            <div className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-[0.12em] text-white/55">
+              <Terminal className="h-3.5 w-3.5" />
               <span>本地运行</span>
             </div>
             {runInstructions ? (
-              <pre className="whitespace-pre-wrap break-words font-mono-num text-xs leading-relaxed text-white/75">
+              <pre className="whitespace-pre-wrap break-words font-mono-num text-[12px] leading-relaxed text-white/80">
                 {runInstructions}
               </pre>
             ) : (
-              <p className="text-xs text-white/60">
+              <p className="text-[12px] leading-relaxed text-white/60">
                 解压后按 README 的说明启动。跑不起来，请把错误信息反馈给我们。
               </p>
             )}
@@ -194,17 +189,21 @@ export function DownloadWorkCard({
         </div>
       </div>
 
-      {/* Rating Panel */}
-      <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+      {/* Unboxed editorial rating strip (consistent with GamePlayer) */}
+      <div className="border-b border-[var(--line)] pb-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--muted)]">
           <span>
             {initialSummary.totalRatings > 0 ? (
               <>
                 好评率{" "}
-                <strong className="font-mono-num text-[var(--fg)]">
+                <span className="font-mono-num font-medium text-[var(--fg)]">
                   {initialSummary.recommendRate}%
-                </strong>{" "}
-                · {initialSummary.totalRatings} 人评价
+                </span>
+                <span className="mx-1 text-[var(--line-strong)]">·</span>
+                <span className="font-mono-num">
+                  {initialSummary.totalRatings}
+                </span>{" "}
+                人评价
               </>
             ) : (
               "还没有评价。跑起来之后，回来说说你的看法。"
@@ -214,7 +213,7 @@ export function DownloadWorkCard({
             <button
               type="button"
               onClick={() => setDownloaded(true)}
-              className="font-medium text-[var(--accent)] hover:underline cursor-pointer"
+              className="font-medium text-[var(--fg)] underline-offset-4 hover:underline cursor-pointer"
             >
               我跑过了，直接评价
             </button>
@@ -222,45 +221,54 @@ export function DownloadWorkCard({
         </div>
 
         {downloaded && (
-          <div className="space-y-3.5 border-t border-[var(--line)] pt-3.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[var(--fg)]">
+          <div className="space-y-4 border-t border-[var(--line)] pt-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[13px] text-[var(--fg)]">
                 你会推荐这款作品吗？
               </span>
-              <button
-                type="button"
-                onClick={() => setRecommend(true)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  recommend === true
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
-                }`}
-              >
-                <ThumbsUp className="h-3.5 w-3.5" />
-                <span>推荐</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRecommend(false)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  recommend === false
-                    ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
-                }`}
-              >
-                <ThumbsDown className="h-3.5 w-3.5" />
-                <span>不推荐</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRecommend(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                    recommend === true
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
+                  }`}
+                >
+                  <ThumbsUp className="h-3.5 w-3.5" />
+                  <span>推荐</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecommend(false)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                    recommend === false
+                      ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
+                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
+                  }`}
+                >
+                  <ThumbsDown className="h-3.5 w-3.5" />
+                  <span>不推荐</span>
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between text-[var(--muted)]">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
                 <span>标签（最多 3 个）</span>
                 <span className="font-mono-num">{selectedTags.length} / 3</span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {posTags.map((tag) => {
+              <div className="flex flex-wrap gap-1.5 text-[12px]">
+                {[...posTags, ...negTags, ...issueTags].map((tag) => {
                   const active = selectedTags.includes(tag.id);
+                  const activeClass =
+                    tag.polarity === "pos"
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                      : tag.polarity === "neg"
+                      ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)] font-medium"
+                      : "border-[var(--fg)] bg-[var(--fg)] text-white font-medium";
+
                   return (
                     <button
                       key={tag.id}
@@ -268,42 +276,8 @@ export function DownloadWorkCard({
                       onClick={() => toggleTag(tag.id)}
                       className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
                         active
-                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
-                      }`}
-                    >
-                      {tag.name}
-                    </button>
-                  );
-                })}
-                {negTags.map((tag) => {
-                  const active = selectedTags.includes(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
-                        active
-                          ? "border-[var(--warn)] bg-[var(--warn)] text-white"
-                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--warn)] hover:text-[var(--fg)]"
-                      }`}
-                    >
-                      {tag.name}
-                    </button>
-                  );
-                })}
-                {issueTags.map((tag) => {
-                  const active = selectedTags.includes(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
-                        active
-                          ? "border-[var(--fg)] bg-[var(--fg)] text-white"
-                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--fg)]"
+                          ? activeClass
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
                       }`}
                     >
                       {tag.name}
@@ -318,13 +292,13 @@ export function DownloadWorkCard({
                 type="button"
                 disabled={submitting}
                 onClick={handleSubmitRating}
-                className="rounded-md bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
+                className="rounded-md bg-[var(--fg)] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:opacity-85 disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? "提交中…" : "提交评价"}
               </button>
               {ratingMsg && (
                 <span
-                  className={`text-xs ${
+                  className={`text-[12px] ${
                     ratingMsg.type === "ok"
                       ? "text-[var(--accent)]"
                       : "text-[var(--danger)]"

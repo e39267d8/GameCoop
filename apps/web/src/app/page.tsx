@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Monitor, Smartphone } from "lucide-react";
+import { ArrowRight, Download, Monitor, Play, Smartphone } from "lucide-react";
 import { listLiveGames } from "@/server/services/gameService";
 import { WorkCover } from "@/components/WorkCover";
 
@@ -46,31 +46,25 @@ export default async function HomePage({
 
   return (
     <div className="space-y-7">
-      {/* Compact Editorial Masthead */}
-      <section className="flex flex-col gap-5 border-b border-[var(--line)] pb-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl space-y-2.5">
-          <div className="font-mono-num text-[11px] font-medium tracking-wider uppercase text-[var(--accent)]">
-            开源 · 可玩 · 可衍生
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--fg)]">
-            开源的作品，可以接着做
-          </h1>
-          <p className="text-sm text-[var(--muted)] leading-relaxed">
-            网页作品打开就能玩，大型工程整包下载。源码、协议、署名全部公开，任何人都能从任意一条分支继续做下去。
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+      {/* Masthead */}
+      <section className="border-b border-[var(--line)] pb-8">
+        <h1 className="max-w-[16ch] text-[32px] font-bold leading-[1.18] tracking-tight text-[var(--fg)] sm:text-[42px]">
+          开源的作品，可以接着做
+        </h1>
+        <p className="mt-4 max-w-[46rem] text-[15px] leading-[1.85] text-[var(--muted)]">
+          网页作品打开就能玩，大型工程整包下载。源码、协议、署名全部公开，任何人都能沿着任意一条分支继续做下去。
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             href="/upload"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[var(--accent-hover)] transition"
           >
             <span>发布作品</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
             href="/about"
-            className="inline-flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)] transition"
+            className="inline-flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-[13px] font-medium text-[var(--fg)] hover:border-[var(--fg)] transition"
           >
             读社区公约
           </Link>
@@ -147,13 +141,12 @@ export default async function HomePage({
                 <div className="flex flex-col justify-between p-6 lg:col-span-5">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                          isDownloadable
-                            ? "bg-[var(--surface-2)] text-[var(--fg)]"
-                            : "bg-[var(--accent-soft)] text-[var(--accent)]"
-                        }`}
-                      >
+                      <span className="inline-flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
+                        {isDownloadable ? (
+                          <Download className="h-3 w-3" />
+                        ) : (
+                          <Play className="h-3 w-3" />
+                        )}
                         {isDownloadable ? "下载运行" : "网页即玩"}
                       </span>
                       {!isDownloadable && (
@@ -197,10 +190,16 @@ export default async function HomePage({
                       </span>
                       <span className="mx-1.5 text-[var(--line-strong)]">·</span>
                       <span className="font-mono-num">{game.licenseCode}</span>
-                      <span className="mx-1.5 text-[var(--line-strong)]">·</span>
-                      <span className="font-mono-num">
-                        衍生 {game.derivativeCount}
-                      </span>
+                      {game.derivativeCount > 0 && (
+                        <>
+                          <span className="mx-1.5 text-[var(--line-strong)]">
+                            ·
+                          </span>
+                          <span className="font-mono-num">
+                            衍生 {game.derivativeCount}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <span className="inline-flex items-center gap-1 font-medium text-[var(--accent)]">
                       <span>进入作品</span>
@@ -241,13 +240,12 @@ export default async function HomePage({
                         <h2 className="font-semibold text-[15px] leading-snug text-[var(--fg)] group-hover:text-[var(--accent)] transition line-clamp-1">
                           {game.title}
                         </h2>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                            isDownloadable
-                              ? "bg-[var(--surface-2)] text-[var(--fg)]"
-                              : "bg-[var(--accent-soft)] text-[var(--accent)]"
-                          }`}
-                        >
+                        <span className="shrink-0 inline-flex items-center gap-1 rounded border border-[var(--line)] bg-[var(--bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
+                          {isDownloadable ? (
+                            <Download className="h-3 w-3" />
+                          ) : (
+                            <Play className="h-3 w-3" />
+                          )}
                           {isDownloadable ? "下载运行" : "网页即玩"}
                         </span>
                       </div>
@@ -278,10 +276,16 @@ export default async function HomePage({
                         </span>
                         <span className="mx-1.5 text-[var(--line-strong)]">·</span>
                         <span className="font-mono-num">{game.licenseCode}</span>
-                        <span className="mx-1.5 text-[var(--line-strong)]">·</span>
-                        <span className="font-mono-num">
-                          衍生 {game.derivativeCount}
-                        </span>
+                        {game.derivativeCount > 0 && (
+                          <>
+                            <span className="mx-1.5 text-[var(--line-strong)]">
+                              ·
+                            </span>
+                            <span className="font-mono-num">
+                              衍生 {game.derivativeCount}
+                            </span>
+                          </>
+                        )}
                       </div>
                       {!isDownloadable && (
                         <span className="inline-flex items-center gap-1 shrink-0 text-[10px] text-[var(--muted)]">

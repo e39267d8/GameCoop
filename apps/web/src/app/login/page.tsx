@@ -68,11 +68,11 @@ function LoginFormInner() {
 
   return (
     <div className="mx-auto max-w-md rounded-lg border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-xl font-bold tracking-tight text-[var(--fg)]">
+      <div className="space-y-1.5 border-b border-[var(--line)] pb-4">
+        <h1 className="text-[22px] font-bold leading-tight tracking-tight text-[var(--fg)]">
           用邮箱登录
         </h1>
-        <p className="text-xs text-[var(--muted)] leading-relaxed">
+        <p className="text-[13px] leading-[1.8] text-[var(--muted)]">
           玩和评价不需要登录。发布作品才需要邮箱，这样衍生树里才能对上你的署名。
         </p>
       </div>
@@ -80,7 +80,7 @@ function LoginFormInner() {
       {step === "email" ? (
         <form onSubmit={handleRequestCode} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--fg)]">
+            <label className="block text-[13px] font-medium text-[var(--fg)]">
               邮箱地址
             </label>
             <input
@@ -89,11 +89,11 @@ function LoginFormInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+              className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[14px] outline-none focus:border-[var(--accent)]"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--fg)]">
+            <label className="block text-[13px] font-medium text-[var(--fg)]">
               昵称（选填）
             </label>
             <input
@@ -102,7 +102,7 @@ function LoginFormInner() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="首次登录时作为你的作者署名"
-              className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+              className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[14px] outline-none focus:border-[var(--accent)]"
             />
           </div>
 
@@ -136,7 +136,7 @@ function LoginFormInner() {
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--fg)]">
+            <label className="block text-[13px] font-medium text-[var(--fg)]">
               验证码
             </label>
             <input
