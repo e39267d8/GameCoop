@@ -70,6 +70,7 @@ async function seed() {
         mobileState: "native",
         inputs: ["keyboard", "mouse", "touch"],
         aiTools: ["手写 + AI 辅助"],
+        cover: "/api/media/covers/1/cover.png",
         status: "live",
         isFeatured: true,
       })
@@ -100,6 +101,12 @@ async function seed() {
 
     console.log(`Created sample game #${sampleGame.id} (${sampleGame.title})`);
   } else {
+    if (!sampleGame.cover) {
+      await db
+        .update(games)
+        .set({ cover: "/api/media/covers/1/cover.png" })
+        .where(eq(games.id, sampleGame.id));
+    }
     console.log(`Sample game #${sampleGame.id} already exists.`);
   }
 

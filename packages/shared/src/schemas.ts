@@ -77,6 +77,24 @@ export const uploadMetaSchema = z.object({
   }),
 });
 
+export const updateGameSchema = z.object({
+  title: z.string().trim().min(1, "请填写作品标题").max(60, "标题最多 60 字"),
+  description: z.string().trim().max(400).default(""),
+  runInstructions: z.string().trim().max(2000).default(""),
+  repoUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v),
+      "开源仓库链接必须以 http:// 或 https:// 开头"
+    )
+    .default(""),
+  aiTools: z.string().trim().max(200).default(""),
+  platforms: z.array(z.string().trim().max(32)).max(8).default([]),
+  mobileState: z.enum(MOBILE_STATES).default("pc_only"),
+  changeSummary: z.string().trim().max(200, "改动说明最多 200 字").default(""),
+});
+
 export const adminPatchGameSchema = z
   .object({
     status: z.enum(GAME_STATUSES).optional(),

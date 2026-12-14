@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Code2, Download, ExternalLink, GitBranch } from "lucide-react";
+import { ArrowLeft, Code2, Download, ExternalLink, GitBranch, Pencil } from "lucide-react";
 import {
   getDerivativeTree,
   getGameById,
@@ -10,6 +10,8 @@ import {
   getVersionRatingSummary,
   listActiveTags,
 } from "@/server/services/ratingService";
+import { getCurrentUser } from "@/server/services/authService";
+import { canEditGame } from "@/server/services/gameEditService";
 import { GamePlayer } from "@/components/GamePlayer";
 import { DownloadWorkCard } from "@/components/DownloadWorkCard";
 import { ContinueModal } from "@/components/ContinueModal";
@@ -38,13 +40,16 @@ export default async function GamePage({
     notFound();
   }
 
-  const [availableTags, ratingSummary, treeInfo, inlineInfo] =
+  const [availableTags, ratingSummary, treeInfo, inlineInfo, viewer] =
     await Promise.all([
       listActiveTags(),
       getVersionRatingSummary(game.currentVersionId),
       getDerivativeTree(game.id),
       getInlineSourceInfo(game.id, game.versionLabel),
+      getCurrentUser(),
     ]);
+
+  const canEdit = canEditGame(viewer, game.authorId);
 
   const branchCount = Math.max(treeInfo.totalNodes - 1, 0);
   const showSeparateAssetLicense =
@@ -164,6 +169,12 @@ export default async function GamePage({
           <Download className="h-3.5 w-3.5" />
           <span>下载</span>
         </a>
+        {canEdit && (
+          <Link href={`/g/${game.id}/edit`} className={GHOST_LINK}>
+            <Pencil className="h-3.5 w-3.5" />
+            <span>编辑</span>
+          </Link>
+        )}
         <Link href={`/g/${game.id}/tree`} className={GHOST_LINK}>
           <GitBranch className="h-3.5 w-3.5" />
           <span>衍生树</span>
