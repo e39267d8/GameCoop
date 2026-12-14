@@ -90,6 +90,7 @@ export default async function GamePage({
           versionId={game.currentVersionId}
           versionLabel={game.versionLabel}
           title={game.title}
+          cover={game.cover}
           platforms={game.platforms}
           runInstructions={game.runInstructions}
           repoUrl={game.repoUrl}

@@ -21,6 +21,7 @@ export interface GameSummary {
   platforms: string[];
   runInstructions: string;
   repoUrl: string | null;
+  cover: string | null;
   mobileState: MobileState;
   inputs: string[];
   currentVersionId: number;
@@ -62,6 +63,7 @@ export async function listLiveGames(filters?: {
       platforms: games.platforms,
       runInstructions: games.runInstructions,
       repoUrl: games.repoUrl,
+      cover: games.cover,
       mobileState: games.mobileState,
       inputs: games.inputs,
       currentVersionId: games.currentVersionId,
@@ -110,6 +112,7 @@ export async function getGameById(id: number): Promise<GameSummary | null> {
       platforms: games.platforms,
       runInstructions: games.runInstructions,
       repoUrl: games.repoUrl,
+      cover: games.cover,
       mobileState: games.mobileState,
       inputs: games.inputs,
       currentVersionId: games.currentVersionId,

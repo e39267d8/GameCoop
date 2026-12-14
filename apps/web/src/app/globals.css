@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f6f7fa;
+  --bg: #f4f6fb;
   --surface: #ffffff;
-  --fg: #1b2030;
-  --muted: #5d6478;
-  --line: #dfe2ea;
-  --accent: #2f4fd0;
-  --accent-soft: #e8ecfb;
-  --ok: #1d7a4f;
-  --ok-soft: #e3f3ea;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --accent: #4f46e5;
+  --accent-soft: #eef2ff;
+  --ok: #059669;
+  --ok-soft: #ecfdf5;
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
   font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Clean GitHub-like syntax highlighting for read-only source viewer */
@@ -27,4 +28,3 @@ body {
 .hljs-type, .hljs-class .hljs-title { color: #6f42c1; }
 .hljs-tag, .hljs-name, .hljs-attribute { color: #22863a; }
 .hljs-built_in, .hljs-builtin-name { color: #e36209; }
-

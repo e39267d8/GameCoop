@@ -41,6 +41,14 @@ export const CLIENT_EVENT_NAMES = [
 export type ClientEventName = (typeof CLIENT_EVENT_NAMES)[number];
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_COVER_BYTES = 5 * 1024 * 1024; // 5 MB
+export const ALLOWED_COVER_EXTENSIONS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".gif",
+]);
 export const INLINE_PROMPT_LIMIT_BYTES = 100 * 1024; // 100 KB
 export const MAX_VIEWABLE_FILE_BYTES = 512 * 1024; // 512 KB
 export const RATING_MIN_ACTIVE_SECONDS = 30;

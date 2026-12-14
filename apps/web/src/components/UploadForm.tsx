@@ -25,6 +25,8 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
   const [distributionMode, setDistributionMode] =
     useState<DistributionMode>("web_hosted");
   const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
@@ -68,6 +70,9 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
     try {
       const form = new FormData();
       form.append("file", file);
+      if (coverFile) {
+        form.append("cover", coverFile);
+      }
       form.append("title", title);
       form.append("description", description);
       form.append("distributionMode", distributionMode);
@@ -207,6 +212,35 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
             ? "ZIP 根目录必须有 index.html（Vite/Three.js 工程请打包 dist 目录）。系统会自动拦截疑似 API Key。"
             : "支持源码、脚本与 3D 工程文件（暂不托管 .exe/.dll 等可执行二进制，如需提供安装包可填下方 GitHub 仓库链接）。"}
         </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold">
+          封面图（可选，推荐 16:9 横图，PNG/JPG/WebP，上限 5 MB）
+        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <input
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,.gif"
+            onChange={(e) => {
+              const selected = e.target.files?.[0] || null;
+              setCoverFile(selected);
+              if (selected) {
+                setCoverPreview(URL.createObjectURL(selected));
+              } else {
+                setCoverPreview(null);
+              }
+            }}
+            className="block flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+          />
+          {coverPreview && (
+            <img
+              src={coverPreview}
+              alt="封面预览"
+              className="h-16 w-28 rounded-lg border border-[var(--line)] object-cover"
+            />
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -355,6 +389,35 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold">
+          封面图（可选，推荐 16:9 横图，PNG/JPG/WebP，上限 5 MB）
+        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <input
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,.gif"
+            onChange={(e) => {
+              const selected = e.target.files?.[0] || null;
+              setCoverFile(selected);
+              if (selected) {
+                setCoverPreview(URL.createObjectURL(selected));
+              } else {
+                setCoverPreview(null);
+              }
+            }}
+            className="block flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+          />
+          {coverPreview && (
+            <img
+              src={coverPreview}
+              alt="封面预览"
+              className="h-16 w-28 rounded-lg border border-[var(--line)] object-cover"
+            />
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

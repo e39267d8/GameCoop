@@ -11,6 +11,7 @@ import { getStorageProvider } from "@opengame/storage";
 import { eq } from "drizzle-orm";
 import type { SessionUser } from "./authService";
 import { scanUploadedPackage } from "./scanner";
+import { validateCoverImage } from "./cover";
 import { recordEvent } from "./eventService";
 
 function makeSlug(title: string): string {
@@ -27,6 +28,7 @@ export async function publishUploadedGame(params: {
   user: SessionUser;
   filename: string;
   fileBuffer: Uint8Array;
+  coverFile?: { filename: string; buffer: Uint8Array } | null;
   title: string;
   description: string;
   distributionMode: DistributionMode;
@@ -44,6 +46,9 @@ export async function publishUploadedGame(params: {
     params.fileBuffer,
     params.distributionMode
   );
+  const validatedCover = params.coverFile
+    ? validateCoverImage(params.coverFile.filename, params.coverFile.buffer)
+    : null;
 
   let parentId: number | null = null;
   if (params.manualParentIdRaw && /^\d+$/.test(params.manualParentIdRaw)) {
@@ -95,6 +100,7 @@ export async function publishUploadedGame(params: {
   const versionLabel = "v1";
   const storage = getStorageProvider();
   let writtenPrefix: string | null = null;
+  let writtenCoverPrefix: string | null = null;
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -132,6 +138,17 @@ export async function publishUploadedGame(params: {
       await storage.putFiles(prefix, pkg.files);
       writtenPrefix = prefix;
 
+      let coverUrl: string | null = null;
+      if (validatedCover) {
+        const coverPrefix = `media/covers/${createdGame.id}`;
+        await storage.putFiles(
+          coverPrefix,
+          new Map([[validatedCover.filename, validatedCover.buffer]])
+        );
+        writtenCoverPrefix = coverPrefix;
+        coverUrl = `/api/media/covers/${createdGame.id}/${validatedCover.filename}`;
+      }
+
       const [createdVersion] = await tx
         .insert(gameVersions)
         .values({
@@ -152,6 +169,7 @@ export async function publishUploadedGame(params: {
         .set({
           currentVersionId: createdVersion.id,
           rootId: rootId ?? createdGame.id,
+          cover: coverUrl,
         })
         .where(eq(games.id, createdGame.id));
 
@@ -181,6 +199,9 @@ export async function publishUploadedGame(params: {
     // Clean up orphaned storage files if DB transaction rolled back
     if (writtenPrefix) {
       await storage.deletePrefix(writtenPrefix).catch(() => {});
+    }
+    if (writtenCoverPrefix) {
+      await storage.deletePrefix(writtenCoverPrefix).catch(() => {});
     }
     throw err;
   }

@@ -32,6 +32,7 @@ services:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gamecoop.org}
         NEXT_PUBLIC_PLAY_PROTOCOL: ${NEXT_PUBLIC_PLAY_PROTOCOL:-https}
         NEXT_PUBLIC_PLAY_DOMAIN: ${NEXT_PUBLIC_PLAY_DOMAIN:-gcoopbox.com}
+        NEXT_PUBLIC_CF_ANALYTICS_TOKEN: ${NEXT_PUBLIC_CF_ANALYTICS_TOKEN:-}
     container_name: gamecoop-web
     restart: unless-stopped
     depends_on:
@@ -50,6 +51,7 @@ services:
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://gamecoop.org}
       NEXT_PUBLIC_PLAY_PROTOCOL: ${NEXT_PUBLIC_PLAY_PROTOCOL:-https}
       NEXT_PUBLIC_PLAY_DOMAIN: ${NEXT_PUBLIC_PLAY_DOMAIN:-gcoopbox.com}
+      NEXT_PUBLIC_CF_ANALYTICS_TOKEN: ${NEXT_PUBLIC_CF_ANALYTICS_TOKEN:-}
     volumes:
       - ./storage/games:/app/storage/games
 

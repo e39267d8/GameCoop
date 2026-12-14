@@ -8,6 +8,7 @@ interface DownloadWorkCardProps {
   versionId: number;
   versionLabel: string;
   title: string;
+  cover: string | null;
   platforms: string[];
   runInstructions: string;
   repoUrl: string | null;
@@ -39,6 +40,7 @@ export function DownloadWorkCard({
   versionId,
   versionLabel,
   title,
+  cover,
   platforms,
   runInstructions,
   repoUrl,
@@ -103,7 +105,18 @@ export function DownloadWorkCard({
   return (
     <div className="space-y-4">
       {/* Steam-like Download & Run Panel */}
-      <div className="rounded-2xl border border-[var(--line)] bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-slate-100 space-y-5">
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-slate-100 shadow-sm">
+        {cover && (
+          <div className="relative aspect-[21/9] w-full overflow-hidden border-b border-slate-800 bg-slate-950">
+            <img
+              src={cover}
+              alt={title}
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+          </div>
+        )}
+        <div className="p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -163,6 +176,7 @@ export function DownloadWorkCard({
               下载并解压作品包，查看根目录内的 README 或源码文件按说明启动。
             </p>
           )}
+        </div>
         </div>
       </div>
 

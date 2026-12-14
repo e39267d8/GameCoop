@@ -41,10 +41,20 @@ export async function POST(req: NextRequest) {
     });
 
     const buffer = new Uint8Array(await file.arrayBuffer());
+    const coverEntry = form.get("cover");
+    const coverFile =
+      coverEntry instanceof File && coverEntry.size > 0
+        ? {
+            filename: coverEntry.name,
+            buffer: new Uint8Array(await coverEntry.arrayBuffer()),
+          }
+        : null;
+
     const result = await publishUploadedGame({
       user,
       filename: file.name,
       fileBuffer: buffer,
+      coverFile,
       title: meta.title,
       description: meta.description,
       distributionMode: meta.distributionMode,
