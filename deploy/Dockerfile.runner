@@ -25,9 +25,7 @@ ENV NODE_ENV=production
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/shared ./packages/shared
 COPY --from=builder /app/packages/storage ./packages/storage
-COPY --from=builder /app/apps/runner/package.json ./apps/runner/package.json
-COPY --from=builder /app/apps/runner/dist ./apps/runner/dist
-COPY --from=builder /app/apps/runner/src/shim.js ./apps/runner/src/shim.js
+COPY --from=builder /app/apps/runner ./apps/runner
 
 EXPOSE 3001
-CMD ["node", "apps/runner/dist/server.js"]
+CMD ["npm", "run", "start", "--workspace=@opengame/runner"]

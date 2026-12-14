@@ -1,6 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Gamepad2,
+  Info,
+  Maximize2,
+  RotateCcw,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { getGameIframeUrl, getGamePlayOrigin } from "@/lib/config";
 import type {
   RatingSummary,
@@ -52,6 +60,7 @@ export function GamePlayer({
   const [activeSeconds, setActiveSeconds] = useState(0);
   const [runtimeErrors, setRuntimeErrors] = useState<string[]>([]);
   const [useOverlay, setUseOverlay] = useState(mobileState === "overlay");
+  const [showSandboxInfo, setShowSandboxInfo] = useState(false);
 
   // Rating state
   const [recommend, setRecommend] = useState<boolean | null>(null);
@@ -66,7 +75,6 @@ export function GamePlayer({
   const expectedOrigin = getGamePlayOrigin(gameId);
   const iframeSrc = getGameIframeUrl(gameId, versionLabel, useOverlay);
 
-  // Listen for postMessage from isolated game runner origin
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.origin !== expectedOrigin) return;
@@ -95,7 +103,6 @@ export function GamePlayer({
     return () => window.removeEventListener("message", handleMessage);
   }, [expectedOrigin]);
 
-  // Flush heartbeat to /api/heartbeat every 10 seconds
   const flushHeartbeat = useCallback(
     async (extraRestarts = 0) => {
       const delta = pendingActiveSecondsRef.current;
@@ -127,7 +134,7 @@ export function GamePlayer({
           }
         }
       } catch {
-        // Keep local progress even if network/DB temporarily fails
+        // Keep local progress if network temporarily fails
       }
     },
     [fromParam, sessionId, versionId]
@@ -173,7 +180,6 @@ export function GamePlayer({
     setSubmittingRating(true);
     setRatingMessage(null);
     try {
-      // Flush any pending active seconds first so server count is up to date
       await flushHeartbeat(0);
       const deviceId = getOrCreateDeviceId();
       const res = await fetch(`/api/games/${gameId}/rate`, {
@@ -184,7 +190,6 @@ export function GamePlayer({
           versionId,
           recommend,
           tagIds: selectedTags,
-          clientActiveSeconds: activeSeconds,
         }),
       });
       const json = await res.json();
@@ -196,9 +201,7 @@ export function GamePlayer({
       } else {
         setRatingMessage({
           type: "ok",
-          text: json.persisted
-            ? "评价已提交！感谢你的真实反馈。"
-            : "评价已在本地演示模式提交（连接数据库后将永久保存）。",
+          text: "已记录。可以随时回来改。",
         });
       }
     } catch {
@@ -219,9 +222,9 @@ export function GamePlayer({
     <div className="space-y-4">
       <div
         ref={containerRef}
-        className="relative overflow-hidden rounded-xl border border-[var(--line)] bg-slate-950"
+        className="relative overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[#111210]"
       >
-        <div className="aspect-[16/10] w-full">
+        <div className="aspect-[16/10] w-full max-h-[72vh]">
           <iframe
             key={`${reloadNonce}-${useOverlay}`}
             ref={iframeRef}
@@ -233,84 +236,111 @@ export function GamePlayer({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  shimReady
-                    ? isActive
-                      ? "bg-emerald-400"
-                      : "bg-sky-400"
-                    : "bg-amber-400"
-                }`}
-              />
+        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#181917] px-3.5 py-2 text-xs text-white/75">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                shimReady
+                  ? isActive
+                    ? "bg-[#4ade80]"
+                    : "bg-sky-400"
+                  : "bg-amber-400"
+              }`}
+            />
+            <span>
               {shimReady
                 ? isActive
-                  ? "活跃游玩中"
-                  : "已连接沙箱（操作后开始计时）"
-                : "正在连接独立运行域..."}
+                  ? "计时中"
+                  : "已连接 · 操作后开始计时"
+                : "正在连接…"}
             </span>
-            <span className="hidden sm:inline text-slate-500">
-              隔离域：{expectedOrigin}
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowSandboxInfo((v) => !v)}
+              aria-label="隔离域说明"
+              className="inline-flex items-center rounded p-1 text-white/50 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            >
+              <Info className="h-3.5 w-3.5" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {mobileState === "overlay" && (
               <button
                 type="button"
                 onClick={() => setUseOverlay((v) => !v)}
-                className="rounded border border-slate-700 px-2.5 py-1 hover:bg-slate-800 cursor-pointer"
+                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 transition cursor-pointer ${
+                  useOverlay
+                    ? "bg-white/15 text-white"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                }`}
               >
-                {useOverlay ? "隐藏虚拟键位" : "显示虚拟键位"}
+                <Gamepad2 className="h-3.5 w-3.5" />
+                <span>虚拟键位</span>
               </button>
             )}
             <button
               type="button"
               onClick={handleRestart}
-              className="rounded border border-slate-700 px-2.5 py-1 hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-white/75 hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
-              重新开始{restarts > 0 ? ` (${restarts})` : ""}
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>重新开始{restarts > 0 ? ` ${restarts}` : ""}</span>
             </button>
             <button
               type="button"
               onClick={handleFullscreen}
-              className="rounded bg-[var(--accent)] px-2.5 py-1 text-white hover:opacity-90 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded bg-white/15 px-2.5 py-1 font-medium text-white hover:bg-white/25 transition cursor-pointer"
             >
-              全屏
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>全屏</span>
             </button>
           </div>
+
+          {showSandboxInfo && (
+            <div className="absolute bottom-11 left-3 z-10 max-w-sm rounded-md border border-white/15 bg-[#141413] px-3 py-2 text-[11px] text-white/80 shadow-lg">
+              游戏运行在隔离域名{" "}
+              <code className="font-mono-num text-white">{expectedOrigin}</code>{" "}
+              下，无法读取本站数据。
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 30-second effective playtime & rating panel */}
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-4">
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)] mb-2">
-            <span>
-              有效游玩{" "}
-              <strong className="text-[var(--fg)]">
-                {Math.min(activeSeconds, 30)} / 30 秒
-              </strong>
-              {activeSeconds > 30 ? `（本次累计 ${activeSeconds} 秒）` : ""}
-            </span>
+      {/* 30-second playtime & rating panel */}
+      <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-[var(--fg)] font-mono-num">
+                有效游玩 {Math.min(activeSeconds, 30)} / 30 秒
+              </span>
+              <span className="text-[var(--muted)]">
+                只计算真正在操作的时长
+              </span>
+            </div>
             <div className="flex items-center gap-3">
               {initialSummary.totalRatings > 0 && (
-                <span>
-                  当前好评率{" "}
-                  <strong className="text-[var(--fg)]">
+                <span className="text-[var(--muted)]">
+                  好评率{" "}
+                  <strong className="font-mono-num text-[var(--fg)]">
                     {initialSummary.recommendRate}%
                   </strong>{" "}
-                  ({initialSummary.totalRatings} 人评价)
+                  · {initialSummary.totalRatings} 人评价
                 </span>
               )}
-              <span className={canRate ? "font-medium text-[var(--ok)]" : ""}>
-                {canRate ? "已解锁评价" : "玩满 30 秒后解锁评价"}
+              <span
+                className={
+                  canRate
+                    ? "font-medium text-[var(--accent)]"
+                    : "text-[var(--muted)]"
+                }
+              >
+                {canRate ? "可以评价了" : "满 30 秒可评价"}
               </span>
             </div>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--line)]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]">
             <div
               className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
               style={{ width: `${unlockProgress}%` }}
@@ -319,38 +349,41 @@ export function GamePlayer({
         </div>
 
         {canRate && (
-          <div className="space-y-3 border-t border-[var(--line)] pt-4">
+          <div className="space-y-3.5 border-t border-[var(--line)] pt-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[var(--muted)]">
+              <span className="text-xs font-medium text-[var(--fg)]">
                 你会推荐这款作品吗？
               </span>
               <button
                 type="button"
                 onClick={() => setRecommend(true)}
-                className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   recommend === true
-                    ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                    : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--ok)]"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
                 }`}
               >
-                👍 推荐
+                <ThumbsUp className="h-3.5 w-3.5" />
+                <span>推荐</span>
               </button>
               <button
                 type="button"
                 onClick={() => setRecommend(false)}
-                className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   recommend === false
-                    ? "border-amber-600 bg-amber-50 text-amber-800"
-                    : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:border-amber-600"
+                    ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
+                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
                 }`}
               >
-                👎 不推荐
+                <ThumbsDown className="h-3.5 w-3.5" />
+                <span>不推荐</span>
               </button>
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="text-[var(--muted)]">
-                可选标签（最多选 3 个，已选 {selectedTags.length} / 3）：
+              <div className="flex items-center justify-between text-[var(--muted)]">
+                <span>标签（最多 3 个）</span>
+                <span className="font-mono-num">{selectedTags.length} / 3</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {posTags.map((tag) => {
@@ -360,10 +393,10 @@ export function GamePlayer({
                       key={tag.id}
                       type="button"
                       onClick={() => toggleTag(tag.id)}
-                      className={`rounded-full px-2.5 py-1 transition cursor-pointer ${
+                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
                         active
-                          ? "bg-[var(--ok)] text-white"
-                          : "bg-[var(--ok-soft)] text-[var(--ok)] hover:opacity-85"
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
                       }`}
                     >
                       {tag.name}
@@ -377,10 +410,10 @@ export function GamePlayer({
                       key={tag.id}
                       type="button"
                       onClick={() => toggleTag(tag.id)}
-                      className={`rounded-full px-2.5 py-1 transition cursor-pointer ${
+                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
                         active
-                          ? "bg-amber-600 text-white"
-                          : "bg-amber-50 text-amber-800 hover:opacity-85"
+                          ? "border-[var(--warn)] bg-[var(--warn)] text-white"
+                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--warn)] hover:text-[var(--fg)]"
                       }`}
                     >
                       {tag.name}
@@ -394,10 +427,10 @@ export function GamePlayer({
                       key={tag.id}
                       type="button"
                       onClick={() => toggleTag(tag.id)}
-                      className={`rounded-full border px-2.5 py-1 transition cursor-pointer ${
+                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
                         active
-                          ? "border-slate-700 bg-slate-700 text-white"
-                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-slate-400"
+                          ? "border-[var(--fg)] bg-[var(--fg)] text-white"
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--fg)]"
                       }`}
                     >
                       {tag.name}
@@ -412,16 +445,16 @@ export function GamePlayer({
                 type="button"
                 disabled={submittingRating}
                 onClick={handleSubmitRating}
-                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                className="rounded-md bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
               >
-                {submittingRating ? "提交中..." : "提交评价"}
+                {submittingRating ? "提交中…" : "提交评价"}
               </button>
               {ratingMessage && (
                 <span
                   className={`text-xs ${
                     ratingMessage.type === "ok"
-                      ? "text-[var(--ok)]"
-                      : "text-red-600"
+                      ? "text-[var(--accent)]"
+                      : "text-[var(--danger)]"
                   }`}
                 >
                   {ratingMessage.text}
@@ -433,9 +466,9 @@ export function GamePlayer({
       </div>
 
       {runtimeErrors.length > 0 && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-          <div className="font-semibold mb-1">沙箱捕获到运行时错误：</div>
-          <ul className="list-disc pl-4 space-y-0.5">
+        <div className="rounded-lg border border-red-200 bg-[var(--danger-soft)] p-3 text-xs text-[var(--danger)]">
+          <div className="font-semibold mb-1">运行时错误</div>
+          <ul className="list-disc pl-4 space-y-0.5 font-mono-num">
             {runtimeErrors.map((err, i) => (
               <li key={i}>{err}</li>
             ))}

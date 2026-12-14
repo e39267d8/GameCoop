@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Check, Copy, Download, GitBranch, X } from "lucide-react";
 import { APP_URL } from "@/lib/config";
 
 interface ContinueModalProps {
@@ -35,7 +36,7 @@ const PRESET_PROMPTS: Array<{ label: string; text: string }> = [
   },
   {
     label: "修 bug",
-    text: "检查并修复游戏中的碰撞判定、边界溢出或界面错位问题，并提升整体手感。",
+    text: "检查并修复作品中的碰撞判定、边界溢出或界面错位问题，并提升整体手感。",
   },
 ];
 
@@ -89,12 +90,12 @@ ${reqText}
 ${codeSection}`;
     }
 
-    return `下面是 GameCoop 上的开源游戏《${title}》的完整代码。
+    return `下面是 GameCoop 上的开源作品《${title}》的完整代码。
 作者：${authorNickname}　协议：${licenseCode}　原址：${shortUrl}
 
 请在这份代码的基础上，按我的要求修改，并遵守下面几条：
 1. 输出完整代码，不要只给片段。单文件就输出一个可以直接用浏览器打开的 HTML 文件；多文件就给出每个改动过的完整文件。
-2. 不要加入需要 API Key、登录或后端服务器的功能，游戏要能在浏览器里独立运行。
+2. 不要加入需要 API Key、登录或后端服务器的功能，作品要能在浏览器里独立运行。
 3. 保留文件开头的这行注释，并在下一行补上你这次改了什么：
    <!-- gamecoop:parent=${gameId} 基于《${title}》by ${authorNickname}，${licenseCode} -->
 4. 如果改动后适合手机，请顺便加上触屏操作。
@@ -155,54 +156,48 @@ ${codeSection}`;
         onClick={handleOpen}
         className={
           buttonClassName ||
-          "rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 transition cursor-pointer"
+          "inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition cursor-pointer"
         }
       >
-        接着做
+        <GitBranch className="h-3.5 w-3.5" />
+        <span>接着做</span>
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
         >
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-xl">
-            <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-xl">
+            <div className="flex items-start justify-between border-b border-[var(--line)] px-5 py-4">
               <div>
-                <h2 className="text-lg font-bold">接着做《{title}》</h2>
-                <p className="text-xs text-[var(--muted)]">
+                <h2 className="text-base font-bold text-[var(--fg)]">
+                  接着做《{title}》
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
                   {isSingleSmallFile
-                    ? `单文件小作品（${formatSize(totalBytes)}），提示词已自动附带完整代码`
-                    : `共 ${fileCount} 个文件（${formatSize(totalBytes)}），请配合下载代码压缩包一起发给 AI`}
+                    ? `单文件 · ${formatSize(totalBytes)}，提示词已包含完整代码`
+                    : `${fileCount} 个文件 · ${formatSize(totalBytes)}，下载源码包后随提示词一起发给 AI`}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-2.5 py-1 text-sm text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)] cursor-pointer"
+                aria-label="关闭"
+                className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)] cursor-pointer"
               >
-                关闭
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-5 overflow-y-auto p-5 text-sm">
               {/* Step 1 */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">
-                    第 1 步：写下你想怎么改，复制提示词
-                  </h3>
-                  {!isSingleSmallFile && (
-                    <a
-                      href={`/api/games/${gameId}/download?format=zip`}
-                      className="rounded-md border border-[var(--accent)] px-2.5 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
-                    >
-                      下载代码压缩包
-                    </a>
-                  )}
-                </div>
+                <h3 className="text-xs font-semibold tracking-wide text-[var(--fg)]">
+                  1 · 写下你想怎么改
+                </h3>
 
                 <div className="flex flex-wrap gap-1.5">
                   {PRESET_PROMPTS.map((preset) => (
@@ -210,9 +205,9 @@ ${codeSection}`;
                       key={preset.label}
                       type="button"
                       onClick={() => setRequirement(preset.text)}
-                      className="rounded-full border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+                      className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
                     >
-                      + {preset.label}
+                      {preset.label}
                     </button>
                   ))}
                 </div>
@@ -221,58 +216,73 @@ ${codeSection}`;
                   value={requirement}
                   onChange={(e) => setRequirement(e.target.value)}
                   rows={2}
-                  placeholder="在这里写你想怎么改，比如：把主角换成一只猫，再加一个双人模式（也可以点上面的快捷按钮）"
-                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
+                  placeholder="写下你想怎么改，也可以直接点上面的预设"
+                  className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                 />
 
-                <div className="relative">
-                  <pre className="max-h-48 overflow-auto rounded-lg border border-[var(--line)] bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-all">
-                    {promptText}
-                  </pre>
-                </div>
+                <pre className="max-h-44 overflow-auto rounded-md border border-[var(--line)] bg-[var(--bg)] p-3 font-mono-num text-xs leading-relaxed text-[var(--fg)] whitespace-pre-wrap break-all">
+                  {promptText}
+                </pre>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition cursor-pointer"
                   >
-                    {copied ? "✓ 已复制完整提示词" : "一键复制提示词"}
+                    {copied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>已复制</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>复制提示词</span>
+                      </>
+                    )}
                   </button>
                   <a
-                    href={`/api/games/${gameId}/download`}
-                    className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs text-[var(--fg)] hover:bg-[var(--bg)]"
+                    href={
+                      isSingleSmallFile
+                        ? `/api/games/${gameId}/download`
+                        : `/api/games/${gameId}/download?format=zip`
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--fg)] hover:bg-[var(--surface-2)] transition"
                   >
-                    单独下载源码文件
+                    <Download className="h-3.5 w-3.5 text-[var(--muted)]" />
+                    <span>下载源码</span>
                   </a>
                 </div>
               </div>
 
               {/* Step 2 */}
-              <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3.5 text-xs text-[var(--muted)] leading-relaxed">
-                <strong className="text-[var(--fg)]">
-                  第 2 步：贴到你自己用的 AI 工具里
-                </strong>
-                <p className="mt-1">
-                  豆包、Kimi、DeepSeek、ChatGPT、Claude、Cursor 等都可以。提示词里的署名注释会自动帮平台识别原作，请不要删除它。平台不提供 AI，也不收任何费用。
-                </p>
+              <div className="rounded-md border border-[var(--line)] bg-[var(--bg)] p-3.5 space-y-1.5 text-xs">
+                <h3 className="font-semibold text-[var(--fg)]">
+                  2 · 贴进你常用的 AI 工具
+                </h3>
+                <div className="space-y-1 text-[var(--muted)] leading-relaxed">
+                  <p>豆包、Kimi、DeepSeek、ChatGPT、Claude、Cursor 都可以。</p>
+                  <p>提示词里有一行署名注释，用来标记原作，请不要删除。</p>
+                  <p>平台不提供 AI，也不收取任何费用。</p>
+                </div>
               </div>
 
               {/* Step 3 */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-[var(--accent-soft)]/50 p-3.5">
-                <div className="text-xs">
-                  <strong className="text-[var(--fg)]">
-                    第 3 步：改好后发布衍生作品
-                  </strong>
-                  <p className="mt-0.5 text-[var(--muted)]">
-                    上传页会自动关联原作《{title}》，署名永远跟着作品走。
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--accent)]/25 bg-[var(--accent-soft)] px-4 py-3">
+                <div className="space-y-0.5 text-xs">
+                  <h3 className="font-semibold text-[var(--fg)]">
+                    3 · 改好后发布
+                  </h3>
+                  <p className="text-[var(--muted)]">
+                    上传页会自动关联《{title}》。
                   </p>
                 </div>
                 <a
                   href={`/upload?parent=${gameId}`}
-                  className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                  className="rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition"
                 >
-                  去发布衍生作品 →
+                  去发布
                 </a>
               </div>
             </div>

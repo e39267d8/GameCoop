@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { RatingSummary, TagItem } from "@/server/services/ratingService";
+import {
+  Download,
+  ExternalLink,
+  Terminal,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import type {
+  RatingSummary,
+  TagItem,
+} from "@/server/services/ratingService";
 
 interface DownloadWorkCardProps {
   gameId: number;
@@ -89,7 +99,7 @@ export function DownloadWorkCard({
       if (!res.ok) {
         setRatingMsg({ type: "err", text: json.error || "提交失败" });
       } else {
-        setRatingMsg({ type: "ok", text: "评价已提交，感谢你的真实反馈！" });
+        setRatingMsg({ type: "ok", text: "已记录。可以随时回来改。" });
       }
     } catch {
       setRatingMsg({ type: "err", text: "网络异常，提交失败" });
@@ -104,191 +114,203 @@ export function DownloadWorkCard({
 
   return (
     <div className="space-y-4">
-      {/* Steam-like Download & Run Panel */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-slate-100 shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[#171816] text-[#f5f4ef]">
         {cover && (
-          <div className="relative aspect-[21/9] w-full overflow-hidden border-b border-slate-800 bg-slate-950">
+          <div className="relative aspect-[21/9] w-full overflow-hidden border-b border-white/10 bg-[#111210]">
             <img
               src={cover}
               alt={title}
               className="h-full w-full object-cover"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
           </div>
         )}
-        <div className="p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-indigo-500/25 border border-indigo-400/40 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
-                本地下载运行作品
-              </span>
-              <span className="text-xs text-slate-400">
-                版本 {versionLabel} · {fileCount} 个文件 · {formatSize(sizeBytes)}
-              </span>
-            </div>
-            <h2 className="text-lg font-bold">下载《{title}》到你的电脑体验</h2>
-            {platforms.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {platforms.map((p) => (
-                  <span
-                    key={p}
-                    className="rounded-md bg-slate-700/80 px-2 py-0.5 text-xs text-slate-200"
-                  >
-                    {p}
-                  </span>
-                ))}
+
+        <div className="p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded bg-[#4ade80]/15 px-2 py-0.5 font-medium text-[#4ade80]">
+                  下载运行
+                </span>
+                <span className="font-mono-num text-white/55">
+                  {versionLabel} · {fileCount} 个文件 · {formatSize(sizeBytes)}
+                </span>
               </div>
-            )}
-          </div>
+              <h2 className="text-lg font-bold tracking-tight text-white">
+                下载《{title}》，在本地运行
+              </h2>
+              {platforms.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {platforms.map((p) => (
+                    <span
+                      key={p}
+                      className="rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] text-white/80"
+                    >
+                      {p}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <a
-              href={`/api/games/${gameId}/download?format=zip`}
-              onClick={() => setDownloaded(true)}
-              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 transition"
-            >
-              一键下载作品包 ({formatSize(sizeBytes)})
-            </a>
-            {repoUrl && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <a
-                href={repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl border border-slate-600 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-slate-400 transition"
+                href={`/api/games/${gameId}/download?format=zip`}
+                onClick={() => setDownloaded(true)}
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition"
               >
-                开源仓库 / Releases ↗
+                <Download className="h-4 w-4" />
+                <span>下载作品包 · {formatSize(sizeBytes)}</span>
               </a>
+              {repoUrl && (
+                <a
+                  href={repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3.5 py-2.5 text-xs font-medium text-white/90 hover:border-white/40 transition"
+                >
+                  <span>仓库</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-md border border-white/10 bg-black/30 p-4 space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80">
+              <Terminal className="h-3.5 w-3.5 text-[#4ade80]" />
+              <span>本地运行</span>
+            </div>
+            {runInstructions ? (
+              <pre className="whitespace-pre-wrap break-words font-mono-num text-xs leading-relaxed text-white/75">
+                {runInstructions}
+              </pre>
+            ) : (
+              <p className="text-xs text-white/60">
+                解压后按 README 的说明启动。跑不起来，请把错误信息反馈给我们。
+              </p>
             )}
           </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-700/80 bg-slate-950/60 p-4 space-y-1.5">
-          <div className="text-xs font-semibold text-slate-300">
-            如何在本地运行
-          </div>
-          {runInstructions ? (
-            <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-slate-300">
-              {runInstructions}
-            </pre>
-          ) : (
-            <p className="text-xs text-slate-400">
-              下载并解压作品包，查看根目录内的 README 或源码文件按说明启动。
-            </p>
-          )}
-        </div>
         </div>
       </div>
 
-      {/* Rating Panel for Downloadable Works */}
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
+      {/* Rating Panel */}
+      <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
           <span>
             {initialSummary.totalRatings > 0 ? (
               <>
-                当前好评率{" "}
-                <strong className="text-[var(--fg)]">
+                好评率{" "}
+                <strong className="font-mono-num text-[var(--fg)]">
                   {initialSummary.recommendRate}%
                 </strong>{" "}
-                ({initialSummary.totalRatings} 人评价)
+                · {initialSummary.totalRatings} 人评价
               </>
             ) : (
-              "还没有玩家评价，下载体验后来说说感受吧"
+              "还没有评价。跑起来之后，回来说说你的看法。"
             )}
           </span>
           {!downloaded && (
             <button
               type="button"
               onClick={() => setDownloaded(true)}
-              className="text-[var(--accent)] hover:underline cursor-pointer"
+              className="font-medium text-[var(--accent)] hover:underline cursor-pointer"
             >
-              我已经玩过，直接评价
+              我跑过了，直接评价
             </button>
           )}
         </div>
 
         {downloaded && (
-          <div className="space-y-3 border-t border-[var(--line)] pt-3">
+          <div className="space-y-3.5 border-t border-[var(--line)] pt-3.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[var(--muted)]">
+              <span className="text-xs font-medium text-[var(--fg)]">
                 你会推荐这款作品吗？
               </span>
               <button
                 type="button"
                 onClick={() => setRecommend(true)}
-                className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   recommend === true
-                    ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                    : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
                 }`}
               >
-                👍 推荐
+                <ThumbsUp className="h-3.5 w-3.5" />
+                <span>推荐</span>
               </button>
               <button
                 type="button"
                 onClick={() => setRecommend(false)}
-                className={`rounded-lg border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   recommend === false
-                    ? "border-amber-600 bg-amber-50 text-amber-800"
-                    : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]"
+                    ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
+                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--line-strong)]"
                 }`}
               >
-                👎 不推荐
+                <ThumbsDown className="h-3.5 w-3.5" />
+                <span>不推荐</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              {posTags.map((tag) => {
-                const active = selectedTags.includes(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={`rounded-full px-2.5 py-1 cursor-pointer ${
-                      active
-                        ? "bg-[var(--ok)] text-white"
-                        : "bg-[var(--ok-soft)] text-[var(--ok)]"
-                    }`}
-                  >
-                    {tag.name}
-                  </button>
-                );
-              })}
-              {negTags.map((tag) => {
-                const active = selectedTags.includes(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={`rounded-full px-2.5 py-1 cursor-pointer ${
-                      active
-                        ? "bg-amber-600 text-white"
-                        : "bg-amber-50 text-amber-800"
-                    }`}
-                  >
-                    {tag.name}
-                  </button>
-                );
-              })}
-              {issueTags.map((tag) => {
-                const active = selectedTags.includes(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={`rounded-full border px-2.5 py-1 cursor-pointer ${
-                      active
-                        ? "border-slate-700 bg-slate-700 text-white"
-                        : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)]"
-                    }`}
-                  >
-                    {tag.name}
-                  </button>
-                );
-              })}
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between text-[var(--muted)]">
+                <span>标签（最多 3 个）</span>
+                <span className="font-mono-num">{selectedTags.length} / 3</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {posTags.map((tag) => {
+                  const active = selectedTags.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.id)}
+                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  );
+                })}
+                {negTags.map((tag) => {
+                  const active = selectedTags.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.id)}
+                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
+                        active
+                          ? "border-[var(--warn)] bg-[var(--warn)] text-white"
+                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--warn)] hover:text-[var(--fg)]"
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  );
+                })}
+                {issueTags.map((tag) => {
+                  const active = selectedTags.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.id)}
+                      className={`rounded-md border px-2.5 py-1 transition cursor-pointer ${
+                        active
+                          ? "border-[var(--fg)] bg-[var(--fg)] text-white"
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--fg)]"
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -296,16 +318,16 @@ export function DownloadWorkCard({
                 type="button"
                 disabled={submitting}
                 onClick={handleSubmitRating}
-                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                className="rounded-md bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
               >
-                {submitting ? "提交中..." : "提交评价"}
+                {submitting ? "提交中…" : "提交评价"}
               </button>
               {ratingMsg && (
                 <span
                   className={`text-xs ${
                     ratingMsg.type === "ok"
-                      ? "text-[var(--ok)]"
-                      : "text-red-600"
+                      ? "text-[var(--accent)]"
+                      : "text-[var(--danger)]"
                   }`}
                 >
                   {ratingMsg.text}

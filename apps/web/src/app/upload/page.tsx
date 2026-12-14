@@ -33,10 +33,12 @@ export default async function UploadPage({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">上传开源网页游戏</h1>
-        <p className="mt-1 text-xs text-[var(--muted)]">
-          当前登录：{user.nickname}（{user.email}）
+      <div className="space-y-1 border-b border-[var(--line)] pb-4">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--fg)]">
+          发布开源作品
+        </h1>
+        <p className="text-xs text-[var(--muted)]">
+          网页作品或本地工程都可以。发布后源码公开，其他人可以下载并接着做。
         </p>
       </div>
       <UploadForm parent={parentInfo} />

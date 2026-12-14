@@ -93,6 +93,21 @@ export async function recordHeartbeat(params: {
 }
 
 export async function listActiveTags(): Promise<TagItem[]> {
+  if (
+    process.env.PREVIEW_DEMO_MODE === "true" &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    return [
+      { id: 1, name: "真能玩停不下来", polarity: "pos" },
+      { id: 2, name: "离谱但解压", polarity: "pos" },
+      { id: 3, name: "有点东西", polarity: "pos" },
+      { id: 4, name: "适合接着做", polarity: "pos" },
+      { id: 5, name: "只能看不能玩", polarity: "neg" },
+      { id: 6, name: "玩两下就腻", polarity: "neg" },
+      { id: 7, name: "操作反人类", polarity: "neg" },
+      { id: 8, name: "物理引擎发癫", polarity: "neg" },
+    ];
+  }
   return db
     .select({
       id: tags.id,
@@ -107,6 +122,17 @@ export async function listActiveTags(): Promise<TagItem[]> {
 export async function getVersionRatingSummary(
   versionId: number
 ): Promise<RatingSummary> {
+  if (
+    process.env.PREVIEW_DEMO_MODE === "true" &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    return {
+      totalRatings: 0,
+      recommendCount: 0,
+      recommendRate: null,
+      topTags: [],
+    };
+  }
   const [counts] = await db
     .select({
       total: sql<number>`count(*)::int`,

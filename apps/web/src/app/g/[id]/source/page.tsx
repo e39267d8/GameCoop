@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Download } from "lucide-react";
 import hljs from "highlight.js";
 import {
   getGameById,
@@ -32,6 +33,16 @@ function getLangForFile(filename: string): string | undefined {
     css: "css",
     json: "json",
     md: "markdown",
+    py: "python",
+    cs: "csharp",
+    cpp: "cpp",
+    c: "c",
+    rs: "rust",
+    go: "go",
+    lua: "lua",
+    sh: "bash",
+    yml: "yaml",
+    yaml: "yaml",
   };
   return ext ? map[ext] : undefined;
 }
@@ -57,7 +68,11 @@ export default async function SourcePage({
 
   void recordEvent({
     name: "view_source",
-    payload: { gameId: game.id, version: game.versionLabel, file: file || "index.html" },
+    payload: {
+      gameId: game.id,
+      version: game.versionLabel,
+      file: file || "index.html",
+    },
   });
 
   const [files, inlineInfo] = await Promise.all([
@@ -91,28 +106,31 @@ export default async function SourcePage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-            <Link href={`/g/${game.id}`} className="hover:text-[var(--accent)]">
-              ← 返回试玩《{game.title}》
-            </Link>
-            <span>·</span>
-            <span>版本 {game.versionLabel}</span>
-            <span>·</span>
-            <span>代码协议：{game.licenseCode}</span>
-          </div>
-          <h1 className="mt-1 text-xl font-bold">
-            《{game.title}》源码（只读）
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
+        <div className="space-y-1">
+          <Link
+            href={`/g/${game.id}`}
+            className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--fg)] transition"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>返回《{game.title}》</span>
+          </Link>
+          <h1 className="text-xl font-bold tracking-tight text-[var(--fg)]">
+            {game.title} · 源码
           </h1>
+          <div className="font-mono-num text-xs text-[var(--muted)]">
+            {game.versionLabel} · {game.licenseCode} · {files.length} 个文件 ·{" "}
+            {formatBytes(inlineInfo.totalBytes)}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={`/api/games/${game.id}/download`}
-            className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:bg-[var(--bg)]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:bg-[var(--surface-2)] transition"
           >
-            下载代码
+            <Download className="h-3.5 w-3.5 text-[var(--muted)]" />
+            <span>下载</span>
           </a>
           <ContinueModal
             gameId={game.id}
@@ -128,21 +146,20 @@ export default async function SourcePage({
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-        {/* File Tree */}
-        <aside className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 self-start">
+      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        <aside className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 self-start">
           <div className="mb-2 flex items-center justify-between px-2 text-xs font-semibold text-[var(--muted)]">
-            <span>文件列表 ({files.length})</span>
-            <span>{formatBytes(inlineInfo.totalBytes)}</span>
+            <span>文件</span>
+            <span className="font-mono-num">{files.length}</span>
           </div>
-          <ul className="space-y-1 text-xs">
+          <ul className="space-y-0.5 text-xs">
             {files.map((entry) => {
               const active = entry.relPath === selectedPath;
               return (
                 <li key={entry.relPath}>
                   <Link
                     href={`/g/${game.id}/source?file=${encodeURIComponent(entry.relPath)}`}
-                    className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono transition ${
+                    className={`flex items-center justify-between gap-2 rounded px-2 py-1.5 font-mono-num transition ${
                       active
                         ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
                         : "text-[var(--fg)] hover:bg-[var(--bg)]"
@@ -164,12 +181,13 @@ export default async function SourcePage({
           </ul>
         </aside>
 
-        {/* Code Display */}
-        <section className="min-w-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+        <section className="min-w-0 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface)]">
           <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)] px-4 py-2.5 text-xs">
-            <span className="font-mono font-medium">{selectedPath}</span>
-            <span className="text-[var(--muted)]">
-              遵循 {game.licenseCode} 开源协议 · 可自由学习与衍生
+            <span className="font-mono-num font-medium text-[var(--fg)]">
+              {selectedPath}
+            </span>
+            <span className="font-mono-num text-[var(--muted)]">
+              {game.licenseCode}
             </span>
           </div>
 
@@ -179,19 +197,17 @@ export default async function SourcePage({
             </div>
           ) : fileData.isBinary ? (
             <div className="p-8 text-center text-sm text-[var(--muted)]">
-              该文件为二进制素材（如图片或音频），不支持文本预览，请点击右上角“下载代码”获取完整包。
+              二进制文件不支持文本预览，请下载完整工程包查看。
             </div>
           ) : (
             <div className="overflow-x-auto">
               {fileData.truncated && (
-                <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
-                  文件较大，仅预览前 512 KB 内容，完整代码请点击右上角下载。
+                <div className="border-b border-[var(--warn)]/30 bg-[var(--warn-soft)] px-4 py-2 text-xs text-[var(--warn)]">
+                  文件较大，仅展示前 512 KB，完整内容请下载源码。
                 </div>
               )}
-              <pre className="p-4 font-mono text-xs leading-relaxed">
-                <code
-                  dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-                />
+              <pre className="p-4 font-mono-num text-xs leading-relaxed">
+                <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
               </pre>
             </div>
           )}

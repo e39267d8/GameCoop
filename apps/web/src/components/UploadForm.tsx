@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Download, GitBranch, Play } from "lucide-react";
 import {
   TARGET_PLATFORMS,
   type DistributionMode,
@@ -62,7 +63,7 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("请先选择要上传的作品文件");
+      setError("请先选择作品文件或工程包");
       return;
     }
     setSubmitting(true);
@@ -94,7 +95,7 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "上传失败");
+        setError(json.error || "发布失败");
       } else {
         setSuccess({ gameId: json.gameId, status: json.status });
         if (json.status === "live") {
@@ -110,27 +111,25 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
 
   if (success) {
     return (
-      <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-        <h2 className="text-xl font-bold text-[var(--ok)]">
-          {success.status === "live"
-            ? "作品已发布上线！"
-            : "上传成功，已进入审核队列"}
+      <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
+        <h2 className="text-lg font-bold text-[var(--accent)]">
+          {success.status === "live" ? "作品已发布" : "已提交，等待审核"}
         </h2>
         <p className="text-sm text-[var(--muted)] leading-relaxed">
           {success.status === "live"
-            ? `作品编号 #${success.gameId} 已自动发布，正在跳转作品页...`
-            : `作品编号 #${success.gameId} 已通过安全扫描，审核员将在 24 小时内审核放行。`}
+            ? `作品 #${success.gameId} 已上线，正在跳转作品页。`
+            : `作品 #${success.gameId} 已通过安全扫描，审核通常在一天内完成。`}
         </p>
-        <div className="flex gap-3">
+        <div className="flex gap-2.5">
           <Link
             href={`/g/${success.gameId}`}
-            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
           >
-            查看作品页
+            查看作品
           </Link>
           <Link
             href="/"
-            className="rounded-lg border border-[var(--line)] px-4 py-2 text-xs"
+            className="rounded-md border border-[var(--line)] px-4 py-2 text-xs font-medium"
           >
             返回首页
           </Link>
@@ -142,61 +141,66 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5"
+      className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 space-y-5"
     >
       {parent && (
-        <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-3.5 text-xs">
-          正在发布衍生作品，改编自{" "}
-          <strong>
-            《{parent.title}》(#{parent.id})
-          </strong>{" "}
-          by {parent.authorNickname}。署名和衍生关系将自动保留。
+        <div className="flex items-center gap-2 rounded-md border border-[var(--accent)]/25 bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--fg)]">
+          <GitBranch className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+          <span>
+            衍生自《<strong>{parent.title}</strong>》（{parent.authorNickname}）
+          </span>
         </div>
       )}
 
-      {/* Dual Distribution Mode Switcher */}
+      {/* Distribution Mode */}
       <div className="space-y-2">
-        <label className="block text-xs font-semibold">作品分发方式 *</label>
+        <label className="block text-xs font-semibold text-[var(--fg)]">
+          分发方式
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => setDistributionMode("web_hosted")}
-            className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+            className={`rounded-md border p-3.5 text-left transition cursor-pointer ${
               distributionMode === "web_hosted"
                 ? "border-[var(--accent)] bg-[var(--accent-soft)]/60"
-                : "border-[var(--line)] bg-[var(--bg)] hover:border-slate-400"
+                : "border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)]"
             }`}
           >
-            <div className="font-semibold text-sm">🌐 网页即玩</div>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              浏览器直接打开运行（HTML5 / Canvas / Three.js / WebGL，根目录须含
-              index.html）
+            <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--fg)]">
+              <Play className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>网页即玩</span>
+            </div>
+            <p className="mt-1 text-xs text-[var(--muted)] leading-relaxed">
+              浏览器打开就能玩。需要 HTML5 / Canvas / Three.js / WebGL，根目录含
+              index.html。
             </p>
           </button>
 
           <button
             type="button"
             onClick={() => setDistributionMode("downloadable")}
-            className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+            className={`rounded-md border p-3.5 text-left transition cursor-pointer ${
               distributionMode === "downloadable"
                 ? "border-[var(--accent)] bg-[var(--accent-soft)]/60"
-                : "border-[var(--line)] bg-[var(--bg)] hover:border-slate-400"
+                : "border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)]"
             }`}
           >
-            <div className="font-semibold text-sm">📦 本地下载运行</div>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              一键下载到本地运行（Blender / Python / Godot / Unity / 3D
-              场景等大型开源工程，不要求 index.html）
+            <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--fg)]">
+              <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>下载运行</span>
+            </div>
+            <p className="mt-1 text-xs text-[var(--muted)] leading-relaxed">
+              Blender、Godot、Unity、Python 等工程，整包下载，不要求 index.html。
             </p>
           </button>
         </div>
       </div>
 
+      {/* File Upload */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-semibold">
-          {distributionMode === "web_hosted"
-            ? "游戏文件（单个 .html 或 .zip，上限 50 MB）*"
-            : "开源工程包（.zip 或源码文件，上限 50 MB）*"}
+        <label className="block text-xs font-semibold text-[var(--fg)]">
+          作品文件或工程包
         </label>
         <input
           type="file"
@@ -207,18 +211,19 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
               : ".zip,.py,.blend,.html,.js,.ts,.gd,.cs,.cpp,.lua,.md"
           }
           onChange={(e) => setFile(e.target.files?.[0] || null)}
-          className="block w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+          className="block w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
         />
         <p className="text-[11px] text-[var(--muted)]">
           {distributionMode === "web_hosted"
-            ? "ZIP 根目录必须有 index.html（Vite/Three.js 工程请打包 dist 目录）。系统会自动拦截疑似 API Key。"
-            : "支持源码、脚本与 3D 工程文件（暂不托管 .exe/.dll 等可执行二进制，如需提供安装包可填下方 GitHub 仓库链接）。"}
+            ? "单个 .html 或 .zip，上限 50 MB。Vite / Three.js 工程请打包 dist 目录。"
+            : "支持源码、脚本与 3D 工程，上限 50 MB。暂不托管 .exe / .dll，安装包请附仓库链接。"}
         </p>
       </div>
 
+      {/* Cover Image */}
       <div className="space-y-1.5">
-        <label className="block text-xs font-semibold">
-          封面图（可选，推荐 16:9 横图，PNG/JPG/WebP，上限 5 MB）
+        <label className="block text-xs font-semibold text-[var(--fg)]">
+          封面图（选填）
         </label>
         <div className="flex flex-wrap items-center gap-4">
           <input
@@ -227,27 +232,29 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
             onChange={(e) => {
               const selected = e.target.files?.[0] || null;
               setCoverFile(selected);
-              if (selected) {
-                setCoverPreview(URL.createObjectURL(selected));
-              } else {
-                setCoverPreview(null);
-              }
+              setCoverPreview(selected ? URL.createObjectURL(selected) : null);
             }}
-            className="block flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+            className="block flex-1 rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
           />
           {coverPreview && (
             <img
               src={coverPreview}
               alt="封面预览"
-              className="h-16 w-28 rounded-lg border border-[var(--line)] object-cover"
+              className="h-14 w-24 rounded border border-[var(--line)] object-cover"
             />
           )}
         </div>
+        <p className="text-[11px] text-[var(--muted)]">
+          推荐 16:9 横图，PNG / JPG / WebP，上限 5 MB。
+        </p>
       </div>
 
+      {/* Title & Parent */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">作品标题 *</label>
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            作品标题
+          </label>
           <input
             type="text"
             required
@@ -257,60 +264,62 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
             placeholder={
               distributionMode === "web_hosted"
                 ? "例如：猫咪弹弹球 双人版"
-                : "例如：雨后爱丁堡 3D 老城场景"
+                : "例如：雨后爱丁堡 3D 老城"
             }
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">
-            原作编号（衍生作品填，留空会自动检测注释）
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            原作编号（选填）
           </label>
           <input
             type="text"
             value={parentId}
             onChange={(e) => setParentId(e.target.value.replace(/\D/g, ""))}
             disabled={Boolean(parent)}
-            placeholder="例如：1（原创留空）"
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)] disabled:opacity-60"
+            placeholder="留空会自动检测代码里的署名注释"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)] disabled:opacity-60"
           />
         </div>
       </div>
 
       {parentId.trim() !== "" && (
-        <div className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-          <label className="block text-xs font-semibold text-indigo-900">
-            🌿 这次改了什么（一句话改动说明，将直接展示在衍生树节点上）
+        <div className="space-y-1.5 rounded-md border border-[var(--accent)]/25 bg-[var(--accent-soft)]/50 p-3.5">
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            这次改了什么
           </label>
           <input
             type="text"
             maxLength={200}
             value={changeSummary}
             onChange={(e) => setChangeSummary(e.target.value)}
-            placeholder="例如：把主角换成了猫咪，新增了 3 个物理机关关卡与手机触屏支持"
-            className="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            placeholder="会直接显示在衍生树节点上，例如：换成了猫咪主题，加了双人模式"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
           />
         </div>
       )}
 
       <div className="space-y-1.5">
-        <label className="block text-xs font-semibold">一句话介绍</label>
+        <label className="block text-xs font-semibold text-[var(--fg)]">
+          一句话介绍
+        </label>
         <textarea
           rows={2}
           maxLength={400}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="介绍下作品亮点、怎么玩，或者你在原作基础上改了什么..."
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+          placeholder="会显示在作品卡片上"
+          className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
         />
       </div>
 
       {distributionMode === "downloadable" && (
-        <div className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4">
+        <div className="space-y-4 rounded-md border border-[var(--line)] bg-[var(--bg)] p-4">
           <div className="space-y-2">
-            <label className="block text-xs font-semibold">
-              运行环境 / 平台标签（可多选）
+            <label className="block text-xs font-semibold text-[var(--fg)]">
+              运行环境
             </label>
             <div className="flex flex-wrap gap-1.5">
               {TARGET_PLATFORMS.map((p) => {
@@ -320,7 +329,7 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
                     key={p}
                     type="button"
                     onClick={() => togglePlatform(p)}
-                    className={`rounded-full border px-2.5 py-1 text-xs transition cursor-pointer ${
+                    className={`rounded-md border px-2.5 py-1 text-xs transition cursor-pointer ${
                       active
                         ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                         : "border-[var(--line)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
@@ -334,57 +343,60 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold">
-              如何在本地运行（给玩家的启动步骤）
+            <label className="block text-xs font-semibold text-[var(--fg)]">
+              本地运行
             </label>
             <textarea
               rows={3}
               maxLength={2000}
               value={runInstructions}
               onChange={(e) => setRunInstructions(e.target.value)}
-              placeholder={"例如：\n1. 安装 Blender 4.2+\n2. 解压后打开 scene.blend 或运行 blender --python build.py"}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-xs outline-none focus:border-[var(--accent)]"
+              placeholder={"1. 安装 Blender 4.2+\n2. 解压后打开 scene.blend 或运行 blender --python build.py"}
+              className="w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono-num text-xs outline-none focus:border-[var(--accent)]"
             />
           </div>
         </div>
       )}
 
+      {/* Licenses & Device */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">
-            代码开源协议 * {codeLocked && "(已锁定继承)"}
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            代码协议{codeLocked ? "（随原作锁定）" : ""}
           </label>
           <select
             value={licenseCode}
             disabled={codeLocked}
             onChange={(e) => setLicenseCode(e.target.value)}
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
           >
-            <option value="MIT">MIT（推荐，最宽松）</option>
+            <option value="MIT">MIT</option>
             <option value="Apache-2.0">Apache-2.0</option>
-            <option value="GPL-3.0">GPL-3.0（强传染开源）</option>
+            <option value="GPL-3.0">GPL-3.0</option>
           </select>
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">
-            素材协议 * {assetLocked && "(已锁定继承)"}
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            素材协议{assetLocked ? "（随原作锁定）" : ""}
           </label>
           <select
             value={licenseAssets}
             disabled={assetLocked}
             onChange={(e) => setLicenseAssets(e.target.value)}
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
           >
-            <option value="CC BY 4.0">CC BY 4.0（需署名）</option>
-            <option value="CC BY-SA 4.0">CC BY-SA 4.0（相同方式共享）</option>
-            <option value="CC0-1.0">CC0-1.0（公共领域）</option>
+            <option value="CC BY 4.0">CC BY 4.0</option>
+            <option value="CC BY-SA 4.0">CC BY-SA 4.0</option>
+            <option value="CC0-1.0">CC0-1.0</option>
           </select>
         </div>
 
-        {distributionMode === "web_hosted" ? (
+        {distributionMode === "web_hosted" && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold">手机支持情况 *</label>
+            <label className="block text-xs font-semibold text-[var(--fg)]">
+              手机支持
+            </label>
             <select
               value={mobileState}
               onChange={(e) =>
@@ -392,81 +404,46 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
                   e.target.value as "native" | "overlay" | "pc_only"
                 )
               }
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
+              className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
             >
-              <option value="native">手机可玩（自带触屏操作）</option>
-              <option value="overlay">虚拟键位可玩（需方向键+空格）</option>
+              <option value="native">手机可玩</option>
+              <option value="overlay">需虚拟键位</option>
               <option value="pc_only">仅电脑</option>
             </select>
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold">运行方式</label>
-            <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--muted)]">
-              本地电脑下载运行
-            </div>
           </div>
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <label className="block text-xs font-semibold">
-          封面图（可选，推荐 16:9 横图，PNG/JPG/WebP，上限 5 MB）
-        </label>
-        <div className="flex flex-wrap items-center gap-4">
-          <input
-            type="file"
-            accept=".png,.jpg,.jpeg,.webp,.gif"
-            onChange={(e) => {
-              const selected = e.target.files?.[0] || null;
-              setCoverFile(selected);
-              if (selected) {
-                setCoverPreview(URL.createObjectURL(selected));
-              } else {
-                setCoverPreview(null);
-              }
-            }}
-            className="block flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs"
-          />
-          {coverPreview && (
-            <img
-              src={coverPreview}
-              alt="封面预览"
-              className="h-16 w-28 rounded-lg border border-[var(--line)] object-cover"
-            />
-          )}
-        </div>
-      </div>
-
+      {/* Optional Repo & AI Tools */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">
-            开源源码仓库链接（GitHub / Gitee，可选）
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            开源仓库（选填）
           </label>
           <input
             type="url"
             value={repoUrl}
             onChange={(e) => setRepoUrl(e.target.value)}
             placeholder="https://github.com/..."
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">
-            使用的 AI 工具（可选，逗号分隔）
+          <label className="block text-xs font-semibold text-[var(--fg)]">
+            用到的 AI 工具（选填）
           </label>
           <input
             type="text"
             value={aiTools}
             onChange={(e) => setAiTools(e.target.value)}
-            placeholder="例如：GPT-6.3, Claude, DeepSeek, Cursor"
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+            placeholder="例如：GPT, Claude, DeepSeek, Cursor"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
           />
         </div>
       </div>
 
-      <label className="flex items-start gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 text-xs cursor-pointer">
+      <label className="flex items-start gap-2.5 rounded-md border border-[var(--line)] bg-[var(--bg)] p-3 text-xs leading-relaxed cursor-pointer">
         <input
           type="checkbox"
           required
@@ -475,23 +452,28 @@ export function UploadForm({ parent }: { parent: ParentInfo | null }) {
           className="mt-0.5"
         />
         <span>
-          我确认这些代码和素材是我自己创作的，或我有权按所选开源协议公开，且允许社区玩家查看源码、下载并基于此作品“接着做”。
+          我确认代码和素材归我所有，或我有权按所选协议公开；并允许他人查看源码、下载，以及基于此作品继续创作。
         </span>
       </label>
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div className="rounded-md border border-red-200 bg-[var(--danger-soft)] p-3 text-xs text-[var(--danger)]">
           {error}
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="w-full rounded-lg bg-[var(--accent)] py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
-      >
-        {submitting ? "正在扫描并上传..." : "提交发布"}
-      </button>
+      <div className="space-y-2">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-md bg-[var(--accent)] py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
+        >
+          {submitting ? "正在扫描并发布…" : "发布"}
+        </button>
+        <p className="text-center text-[11px] text-[var(--muted)]">
+          发布前会经过人工审核，通常一天内处理。
+        </p>
+      </div>
     </form>
   );
 }

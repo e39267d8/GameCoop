@@ -48,12 +48,54 @@ export interface TreeNode {
   children: TreeNode[];
 }
 
+function isLocalPreviewDemo(): boolean {
+  return (
+    process.env.PREVIEW_DEMO_MODE === "true" &&
+    process.env.NODE_ENV !== "production"
+  );
+}
+
+const PREVIEW_SAMPLE_GAME: GameSummary = {
+  id: 1,
+  slug: "bounce-ball",
+  title: "弹弹球",
+  description:
+    "一款单文件开源弹球打砖块小游戏。支持键盘、鼠标和触屏操作，代码清晰，非常适合点“接着做”换皮肤或加关卡。",
+  authorId: 1,
+  authorNickname: "GameCoop 社区",
+  licenseCode: "MIT",
+  licenseAssets: "CC BY 4.0",
+  distributionMode: "web_hosted",
+  platforms: [],
+  runInstructions: "",
+  repoUrl: null,
+  cover: null,
+  mobileState: "native",
+  inputs: ["keyboard", "mouse", "touch"],
+  currentVersionId: 1,
+  versionLabel: "v1",
+  sizeBytes: 9800,
+  fileCount: 1,
+  isFeatured: true,
+  parentId: null,
+  changeSummary: "",
+  derivativeCount: 0,
+};
+
 export async function listLiveGames(filters?: {
   featuredOnly?: boolean;
   mobileOnly?: boolean;
   mode?: DistributionMode;
   sortBy?: "latest" | "most_derived";
 }): Promise<GameSummary[]> {
+  if (isLocalPreviewDemo()) {
+    return [PREVIEW_SAMPLE_GAME].filter((g) => {
+      if (filters?.featuredOnly && !g.isFeatured) return false;
+      if (filters?.mode && g.distributionMode !== filters.mode) return false;
+      if (filters?.mobileOnly && g.mobileState === "pc_only") return false;
+      return true;
+    });
+  }
   const [rows, derivRows] = await Promise.all([
     db
       .select({
@@ -140,6 +182,9 @@ export async function listLiveGames(filters?: {
 }
 
 export async function getGameById(id: number): Promise<GameSummary | null> {
+  if (isLocalPreviewDemo()) {
+    return id === 1 ? PREVIEW_SAMPLE_GAME : null;
+  }
   const rows = await db
     .select({
       id: games.id,
@@ -283,6 +328,29 @@ export async function getDerivativeTree(gameId: number): Promise<{
     authorNickname: string;
   } | null;
 }> {
+  if (isLocalPreviewDemo()) {
+    if (gameId !== 1) {
+      return { root: null, totalNodes: 0, directChildrenCount: 0, parentNode: null };
+    }
+    return {
+      root: {
+        id: 1,
+        title: PREVIEW_SAMPLE_GAME.title,
+        authorId: 1,
+        authorNickname: PREVIEW_SAMPLE_GAME.authorNickname,
+        parentId: null,
+        rootId: 1,
+        depth: 0,
+        licenseCode: PREVIEW_SAMPLE_GAME.licenseCode,
+        distributionMode: "web_hosted",
+        changeSummary: "",
+        children: [],
+      },
+      totalNodes: 1,
+      directChildrenCount: 0,
+      parentNode: null,
+    };
+  }
   const [target] = await db
     .select({
       id: games.id,

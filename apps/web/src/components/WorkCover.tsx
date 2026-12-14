@@ -1,13 +1,5 @@
+import { Download, Play } from "lucide-react";
 import type { DistributionMode } from "@opengame/shared";
-
-const GRADIENTS = [
-  "from-indigo-600 via-violet-600 to-slate-900",
-  "from-emerald-600 via-teal-700 to-slate-900",
-  "from-sky-600 via-blue-700 to-slate-900",
-  "from-rose-600 via-pink-700 to-slate-900",
-  "from-amber-600 via-orange-700 to-slate-900",
-  "from-cyan-600 via-indigo-700 to-slate-900",
-];
 
 interface WorkCoverProps {
   id: number;
@@ -18,6 +10,10 @@ interface WorkCoverProps {
   className?: string;
 }
 
+/**
+ * Displays uploaded 16:9 cover art, or a deliberate architectural specimen card
+ * when no cover image has been provided yet (never a generic rainbow gradient).
+ */
 export function WorkCover({
   id,
   title,
@@ -26,42 +22,51 @@ export function WorkCover({
   licenseCode,
   className = "aspect-video",
 }: WorkCoverProps) {
-  const gradient = GRADIENTS[id % GRADIENTS.length];
-
   if (cover) {
     return (
-      <div
-        className={`relative overflow-hidden bg-slate-900 ${className}`}
-      >
+      <div className={`relative overflow-hidden bg-[#171816] ${className}`}>
         <img
           src={cover}
           alt={title}
           loading="lazy"
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/70 to-transparent" />
       </div>
     );
   }
 
   return (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden bg-gradient-to-br ${gradient} p-4 text-white ${className}`}
+      className={`relative flex flex-col justify-between overflow-hidden bg-specimen-grid p-4 text-[#f5f4ef] ${className}`}
     >
-      <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-black/20 blur-xl" />
-
-      <div className="relative flex items-center justify-between text-[11px] text-white/80">
-        <span className="rounded-full bg-black/25 px-2 py-0.5 backdrop-blur-xs">
-          {distributionMode === "downloadable" ? "📦 本地工程" : "🌐 网页即玩"}
+      <div className="flex items-center justify-between text-[11px] text-white/60">
+        <span className="inline-flex items-center gap-1.5 font-medium text-white/80">
+          {distributionMode === "downloadable" ? (
+            <>
+              <Download className="h-3 w-3 text-[#4ade80]" />
+              下载运行
+            </>
+          ) : (
+            <>
+              <Play className="h-3 w-3 text-[#4ade80]" />
+              网页即玩
+            </>
+          )}
         </span>
-        <span className="font-mono opacity-80">{licenseCode}</span>
+        <span className="font-mono-num text-[10px] tracking-wider uppercase text-white/50">
+          {licenseCode}
+        </span>
       </div>
 
-      <div className="relative">
-        <div className="line-clamp-2 text-lg font-extrabold tracking-tight drop-shadow-xs">
+      <div className="my-auto py-2">
+        <div className="line-clamp-2 text-lg font-bold tracking-tight text-white">
           {title}
         </div>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-white/10 pt-2 font-mono-num text-[10px] text-white/40">
+        <span>NO.{String(id).padStart(4, "0")}</span>
+        <span>OPEN SOURCE</span>
       </div>
     </div>
   );

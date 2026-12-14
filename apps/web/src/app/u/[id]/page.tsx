@@ -22,18 +22,20 @@ export default async function AuthorPage({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
-        <h1 className="text-2xl font-bold">{author.nickname}</h1>
-        <div className="mt-2 flex flex-wrap gap-4 text-xs text-[var(--muted)]">
-          <span>已发布作品：{authoredGames.length} 款</span>
-          <span>作品被接着做：{totalDerivatives} 次</span>
+      <section className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-6">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--fg)]">
+          {author.nickname}
+        </h1>
+        <div className="mt-2 flex flex-wrap gap-4 font-mono-num text-xs text-[var(--muted)]">
+          <span>已发布 {authoredGames.length} 个作品</span>
+          <span>被接着做 {totalDerivatives} 次</span>
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold">发布的开源作品</h2>
+        <h2 className="text-sm font-semibold text-[var(--fg)]">已发布作品</h2>
         {authoredGames.length === 0 ? (
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
+          <div className="rounded-lg border border-dashed border-[var(--line-strong)] bg-[var(--surface)] p-8 text-center text-xs text-[var(--muted)]">
             还没有公开上架的作品。
           </div>
         ) : (
@@ -42,20 +44,22 @@ export default async function AuthorPage({
               <Link
                 key={g.id}
                 href={`/g/${g.id}`}
-                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition"
+                className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 hover:border-[var(--line-strong)] transition space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold">《{g.title}》</h3>
-                  <span className="text-xs text-[var(--muted)]">
+                  <h3 className="font-semibold text-sm text-[var(--fg)]">
+                    {g.title}
+                  </h3>
+                  <span className="font-mono-num text-[11px] text-[var(--muted)]">
                     {g.licenseCode}
                   </span>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-xs text-[var(--muted)]">
-                  {g.description}
+                <p className="line-clamp-2 text-xs text-[var(--muted)] leading-relaxed">
+                  {g.description || "暂无介绍。可以直接开始，也可以看源码。"}
                 </p>
                 {g.parentId && (
-                  <div className="mt-2 text-[11px] text-[var(--accent)]">
-                    衍生作品（基于 #{g.parentId}）
+                  <div className="pt-1 font-mono-num text-[11px] text-[var(--accent)]">
+                    衍生自 #{g.parentId}
                   </div>
                 )}
               </Link>

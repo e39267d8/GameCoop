@@ -1,23 +1,12 @@
 import Link from "next/link";
+import { ArrowRight, Monitor, Smartphone } from "lucide-react";
 import { listLiveGames } from "@/server/services/gameService";
 import { WorkCover } from "@/components/WorkCover";
 
-const MOBILE_BADGE: Record<
-  "native" | "overlay" | "pc_only",
-  { label: string; className: string }
-> = {
-  native: {
-    label: "手机可玩",
-    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  },
-  overlay: {
-    label: "虚拟键位",
-    className: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  },
-  pc_only: {
-    label: "仅电脑",
-    className: "bg-slate-100 text-slate-600 border-slate-200",
-  },
+const DEVICE_LABEL: Record<"native" | "overlay" | "pc_only", string> = {
+  native: "手机可玩",
+  overlay: "需虚拟键位",
+  pc_only: "仅电脑",
 };
 
 export default async function HomePage({
@@ -48,64 +37,58 @@ export default async function HomePage({
   });
 
   const tabItems = [
-    { key: "all", label: "全部最新", href: "/" },
-    { key: "trees", label: "🌿 活跃衍生树", href: "/?tab=trees" },
+    { key: "all", label: "最新", href: "/" },
+    { key: "trees", label: "衍生活跃", href: "/?tab=trees" },
     { key: "web", label: "网页即玩", href: "/?tab=web" },
-    { key: "downloadable", label: "本地下载", href: "/?tab=downloadable" },
+    { key: "downloadable", label: "下载运行", href: "/?tab=downloadable" },
     { key: "featured", label: "本周精选", href: "/?tab=featured" },
   ] as const;
 
   return (
-    <div className="space-y-8">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-7 sm:p-9 text-white shadow-sm">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl" />
-        <div className="relative max-w-2xl space-y-3">
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-200">
-            <span>发现好作品</span>
-            <span className="opacity-50">→</span>
-            <span>看源码</span>
-            <span className="opacity-50">→</span>
-            <span>接着做</span>
-            <span className="opacity-50">→</span>
-            <span>长出衍生树</span>
+    <div className="space-y-7">
+      {/* Compact Editorial Masthead */}
+      <section className="flex flex-col gap-5 border-b border-[var(--line)] pb-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl space-y-2.5">
+          <div className="font-mono-num text-[11px] font-medium tracking-wider uppercase text-[var(--accent)]">
+            开源 · 可玩 · 可衍生
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            让每一款开源游戏与 3D 作品，都能被社区接着做
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--fg)]">
+            开源的作品，可以接着做
           </h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            无论是浏览器秒开的 HTML5 / WebGL 小游戏，还是需要下载到本地运行的
-            Blender / Python / Godot 精品工程——源码全部公开，署名与衍生树永远跟着作品走。
+          <p className="text-sm text-[var(--muted)] leading-relaxed">
+            网页作品打开就能玩，大型工程整包下载。源码、协议、署名全部公开，任何人都能从任意一条分支继续做下去。
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link
-              href="/upload"
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition shadow-sm"
-            >
-              发布你的开源作品
-            </Link>
-            <Link
-              href="/about"
-              className="rounded-xl border border-slate-700 bg-slate-900/70 px-4 py-2 text-xs font-medium text-slate-200 hover:border-slate-500 transition"
-            >
-              阅读社区五条公约
-            </Link>
-          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href="/upload"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] transition"
+          >
+            <span>发布作品</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            href="/about"
+            className="inline-flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)] transition"
+          >
+            读社区公约
+          </Link>
         </div>
       </section>
 
-      {/* Filter Bar + Cards Grid */}
+      {/* Filter Toolbar */}
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-1">
             {tabItems.map((t) => (
               <Link
                 key={t.key}
                 href={t.href}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                   activeTab === t.key
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-slate-300 hover:text-[var(--fg)]"
+                    ? "bg-[var(--fg)] text-white"
+                    : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
                 }`}
               >
                 {t.label}
@@ -125,66 +108,80 @@ export default async function HomePage({
                     ? "/?mobile=1"
                     : `/?tab=${activeTab}&mobile=1`
                 }
-                className={`rounded-full border px-3 py-1 transition ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 transition ${
                   mobileOnly
-                    ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)] font-medium"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-slate-300"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
                 }`}
               >
-                {mobileOnly ? "✓ 仅看手机可玩" : "仅看手机可玩"}
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>只看手机能玩</span>
               </Link>
             )}
-            <span className="text-[var(--muted)]">共 {filtered.length} 款</span>
+            <span className="font-mono-num text-[var(--muted)]">
+              {filtered.length} 个作品
+            </span>
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((game) => {
+        {/* Adaptive Works Layout: horizontal spotlight for 1 item, balanced grid for 2+ */}
+        {filtered.length === 1 ? (
+          (() => {
+            const game = filtered[0];
             const isDownloadable = game.distributionMode === "downloadable";
-            const badge = isDownloadable
-              ? {
-                  label: "本地下载",
-                  className: "bg-indigo-50 text-indigo-700 border-indigo-200",
-                }
-              : MOBILE_BADGE[game.mobileState];
-
             return (
               <Link
-                key={game.id}
                 href={`/g/${game.id}`}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-2xs transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md"
+                className="group grid overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface)] transition hover:border-[var(--line-strong)] lg:grid-cols-12"
               >
-                <WorkCover
-                  id={game.id}
-                  title={game.title}
-                  cover={game.cover}
-                  distributionMode={game.distributionMode}
-                  licenseCode={game.licenseCode}
-                />
-
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-bold text-base text-[var(--fg)] group-hover:text-[var(--accent)] transition line-clamp-1">
-                        {game.title}
-                      </h3>
+                <div className="lg:col-span-7">
+                  <WorkCover
+                    id={game.id}
+                    title={game.title}
+                    cover={game.cover}
+                    distributionMode={game.distributionMode}
+                    licenseCode={game.licenseCode}
+                    className="aspect-video h-full w-full"
+                  />
+                </div>
+                <div className="flex flex-col justify-between p-6 lg:col-span-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium shrink-0 ${badge.className}`}
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                          isDownloadable
+                            ? "bg-[var(--surface-2)] text-[var(--fg)]"
+                            : "bg-[var(--accent-soft)] text-[var(--accent)]"
+                        }`}
                       >
-                        {badge.label}
+                        {isDownloadable ? "下载运行" : "网页即玩"}
                       </span>
+                      {!isDownloadable && (
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--muted)]">
+                          {game.mobileState === "pc_only" ? (
+                            <Monitor className="h-3.5 w-3.5" />
+                          ) : (
+                            <Smartphone className="h-3.5 w-3.5" />
+                          )}
+                          {DEVICE_LABEL[game.mobileState]}
+                        </span>
+                      )}
                     </div>
 
-                    <p className="mt-1.5 line-clamp-2 text-xs text-[var(--muted)] leading-relaxed">
-                      {game.description || "开源可衍生作品，欢迎查看源码并接着做。"}
+                    <h2 className="text-xl font-bold tracking-tight text-[var(--fg)] group-hover:text-[var(--accent)] transition">
+                      {game.title}
+                    </h2>
+
+                    <p className="text-sm text-[var(--muted)] leading-relaxed">
+                      {game.description || "暂无介绍。可以直接开始，也可以看源码。"}
                     </p>
 
                     {isDownloadable && game.platforms.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1">
-                        {game.platforms.slice(0, 3).map((p) => (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {game.platforms.map((p) => (
                           <span
                             key={p}
-                            className="rounded-md bg-[var(--bg)] border border-[var(--line)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]"
+                            className="rounded border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 text-[11px] text-[var(--muted)]"
                           >
                             {p}
                           </span>
@@ -193,28 +190,136 @@ export default async function HomePage({
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
-                    <span className="truncate">by {game.authorNickname}</span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {game.derivativeCount > 0 && (
-                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
-                          🌿 {game.derivativeCount} 衍生
-                        </span>
-                      )}
-                      <span className="font-mono text-[11px]">
-                        {game.licenseCode} · #{game.id}
+                  <div className="mt-6 flex items-center justify-between border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]">
+                    <div>
+                      <span className="font-medium text-[var(--fg)]">
+                        {game.authorNickname}
+                      </span>
+                      <span className="mx-1.5 text-[var(--line-strong)]">·</span>
+                      <span className="font-mono-num">{game.licenseCode}</span>
+                      <span className="mx-1.5 text-[var(--line-strong)]">·</span>
+                      <span className="font-mono-num">
+                        衍生 {game.derivativeCount}
                       </span>
                     </div>
+                    <span className="inline-flex items-center gap-1 font-medium text-[var(--accent)]">
+                      <span>进入作品</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
                   </div>
                 </div>
               </Link>
             );
-          })}
-        </div>
+          })()
+        ) : filtered.length > 1 ? (
+          <div
+            className={`grid gap-5 grid-cols-1 sm:grid-cols-2 ${
+              filtered.length === 2
+                ? "lg:grid-cols-2"
+                : "lg:grid-cols-3 2xl:grid-cols-4"
+            }`}
+          >
+            {filtered.map((game) => {
+              const isDownloadable = game.distributionMode === "downloadable";
+              return (
+                <Link
+                  key={game.id}
+                  href={`/g/${game.id}`}
+                  className="group flex flex-col overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface)] transition hover:border-[var(--line-strong)]"
+                >
+                  <WorkCover
+                    id={game.id}
+                    title={game.title}
+                    cover={game.cover}
+                    distributionMode={game.distributionMode}
+                    licenseCode={game.licenseCode}
+                  />
+
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="font-semibold text-[15px] leading-snug text-[var(--fg)] group-hover:text-[var(--accent)] transition line-clamp-1">
+                          {game.title}
+                        </h2>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                            isDownloadable
+                              ? "bg-[var(--surface-2)] text-[var(--fg)]"
+                              : "bg-[var(--accent-soft)] text-[var(--accent)]"
+                          }`}
+                        >
+                          {isDownloadable ? "下载运行" : "网页即玩"}
+                        </span>
+                      </div>
+
+                      <p className="line-clamp-2 text-xs text-[var(--muted)] leading-relaxed">
+                        {game.description ||
+                          "暂无介绍。可以直接开始，也可以看源码。"}
+                      </p>
+
+                      {isDownloadable && game.platforms.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {game.platforms.slice(0, 3).map((p) => (
+                            <span
+                              key={p}
+                              className="rounded border border-[var(--line)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--muted)]"
+                            >
+                              {p}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 text-[11px] text-[var(--muted)]">
+                      <div className="truncate">
+                        <span className="text-[var(--fg)] font-medium">
+                          {game.authorNickname}
+                        </span>
+                        <span className="mx-1.5 text-[var(--line-strong)]">·</span>
+                        <span className="font-mono-num">{game.licenseCode}</span>
+                        <span className="mx-1.5 text-[var(--line-strong)]">·</span>
+                        <span className="font-mono-num">
+                          衍生 {game.derivativeCount}
+                        </span>
+                      </div>
+                      {!isDownloadable && (
+                        <span className="inline-flex items-center gap-1 shrink-0 text-[10px] text-[var(--muted)]">
+                          {game.mobileState === "pc_only" ? (
+                            <Monitor className="h-3 w-3" />
+                          ) : (
+                            <Smartphone className="h-3 w-3" />
+                          )}
+                          {DEVICE_LABEL[game.mobileState]}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
 
         {filtered.length === 0 && (
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted)]">
-            当前筛选条件下暂无作品。
+          <div className="rounded-lg border border-dashed border-[var(--line-strong)] bg-[var(--surface)] p-10 text-center space-y-3">
+            <p className="text-sm text-[var(--muted)]">
+              这个筛选下还没有作品。换个条件看看，或者发布第一款。
+            </p>
+            <div className="flex justify-center gap-2">
+              <Link
+                href="/"
+                className="rounded-md border border-[var(--line)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:bg-[var(--surface-2)]"
+              >
+                查看全部作品
+              </Link>
+              <Link
+                href="/upload"
+                className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+              >
+                发布作品
+              </Link>
+            </div>
           </div>
         )}
       </section>

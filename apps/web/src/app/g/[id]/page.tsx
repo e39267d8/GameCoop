@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  ArrowLeft,
+  Code2,
+  Download,
+  ExternalLink,
+  GitBranch,
+} from "lucide-react";
+import {
   getDerivativeTree,
   getGameById,
   getInlineSourceInfo,
@@ -13,6 +20,7 @@ import { GamePlayer } from "@/components/GamePlayer";
 import { DownloadWorkCard } from "@/components/DownloadWorkCard";
 import { ContinueModal } from "@/components/ContinueModal";
 import { DerivativeTreeView } from "@/components/DerivativeTreeView";
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 
 export default async function GamePage({
   params,
@@ -41,58 +49,80 @@ export default async function GamePage({
       getInlineSourceInfo(game.id, game.versionLabel),
     ]);
 
+  const branchCount = Math.max(treeInfo.totalNodes - 1, 0);
+  const showSeparateAssetLicense =
+    game.licenseAssets && game.licenseAssets !== game.licenseCode;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--line)] pb-4">
+        <div className="space-y-1.5">
           <Link
             href="/"
-            className="text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--fg)] transition"
           >
-            ← 返回作品列表
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>探索作品</span>
           </Link>
-          <h1 className="mt-1 text-2xl font-bold">《{game.title}》</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--fg)]">
+            {game.title}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
+            <Link
+              href={`/u/${game.authorId}`}
+              className="font-medium text-[var(--fg)] hover:text-[var(--accent)] underline-offset-4 hover:underline"
+            >
+              {game.authorNickname}
+            </Link>
+            <span className="text-[var(--line-strong)]">·</span>
+            <span className="font-mono-num">{game.licenseCode}</span>
+            {showSeparateAssetLicense && (
+              <>
+                <span className="text-[var(--line-strong)]">·</span>
+                <span className="font-mono-num">素材 {game.licenseAssets}</span>
+              </>
+            )}
+          </div>
         </div>
-        <div className="text-xs text-[var(--muted)]">
-          作者：
-          <Link
-            href={`/u/${game.authorId}`}
-            className="underline hover:text-[var(--accent)]"
-          >
-            {game.authorNickname}
-          </Link>{" "}
-          · 代码协议：{game.licenseCode} · 素材协议：{game.licenseAssets} ·
-          短链：/{game.id}
+
+        <div className="flex items-center gap-2 shrink-0">
+          <CopyLinkButton gameId={game.id} />
         </div>
       </div>
 
+      {/* Derivative Lineage Banner */}
       {treeInfo.parentNode && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-slate-800 space-y-1">
-          <div>
-            🌿 衍生作品 · 改编自{" "}
-            <Link
-              href={`/g/${treeInfo.parentNode.id}`}
-              className="font-semibold text-indigo-700 underline"
-            >
-              《{treeInfo.parentNode.title}》
-            </Link>{" "}
-            by{" "}
-            <Link
-              href={`/u/${treeInfo.parentNode.authorId}`}
-              className="underline"
-            >
-              {treeInfo.parentNode.authorNickname}
-            </Link>
-          </div>
-          {game.changeSummary && (
-            <div className="text-slate-600">
-              <strong className="text-slate-800">本次改动：</strong>
-              {game.changeSummary}
+        <div className="flex items-start gap-2.5 rounded-lg border border-[var(--accent)]/25 bg-[var(--accent-soft)] px-4 py-3 text-xs text-[var(--fg)]">
+          <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+          <div className="space-y-1">
+            <div>
+              衍生自{" "}
+              <Link
+                href={`/g/${treeInfo.parentNode.id}`}
+                className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline"
+              >
+                《{treeInfo.parentNode.title}》
+              </Link>
+              （
+              <Link
+                href={`/u/${treeInfo.parentNode.authorId}`}
+                className="hover:underline"
+              >
+                {treeInfo.parentNode.authorNickname}
+              </Link>
+              ）
             </div>
-          )}
+            {game.changeSummary && (
+              <div className="text-[var(--muted)]">
+                本次改动：<span className="text-[var(--fg)]">{game.changeSummary}</span>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
+      {/* Primary Stage: Web Player or Download Run Panel */}
       {game.distributionMode === "downloadable" ? (
         <DownloadWorkCard
           gameId={game.id}
@@ -121,21 +151,9 @@ export default async function GamePage({
         />
       )}
 
-      {/* Core Action Bar: View Source / Download / Continue Building / Derivative Tree */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/g/${game.id}/source`}
-            className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition"
-          >
-            查看源码
-          </Link>
-          <a
-            href={`/api/games/${game.id}/download`}
-            className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition"
-          >
-            下载代码
-          </a>
+      {/* Unified Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
           <ContinueModal
             gameId={game.id}
             title={game.title}
@@ -148,53 +166,91 @@ export default async function GamePage({
             inlineCode={inlineInfo.inlineCode}
           />
           <Link
-            href={`/g/${game.id}/tree`}
-            className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition"
+            href={`/g/${game.id}/source`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)] transition"
           >
-            衍生树 ({Math.max(treeInfo.totalNodes - 1, 0)})
+            <Code2 className="h-3.5 w-3.5 text-[var(--muted)]" />
+            <span>读源码</span>
+          </Link>
+          <a
+            href={`/api/games/${game.id}/download`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)] transition"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--muted)]" />
+            <span>下载</span>
+          </a>
+          <Link
+            href={`/g/${game.id}/tree`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)] transition"
+          >
+            <GitBranch className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>衍生树</span>
+            <span className="font-mono-num text-[var(--muted)]">
+              {branchCount}
+            </span>
           </Link>
           {game.repoUrl && game.distributionMode === "web_hosted" && (
             <a
               href={game.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3.5 py-1.5 text-sm text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)] transition"
             >
-              开源仓库 ↗
+              <span>仓库</span>
+              <ExternalLink className="h-3 w-3 text-[var(--muted)]" />
             </a>
           )}
         </div>
-        <div className="text-xs text-[var(--muted)]">
-          {game.licenseCode} · 被接着做 {treeInfo.directChildrenCount} 次
+
+        <div className="font-mono-num text-xs text-[var(--muted)]">
+          {game.licenseCode} · 已被接着做 {treeInfo.directChildrenCount} 次
         </div>
       </div>
 
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm text-[var(--muted)] leading-relaxed space-y-2">
-        <h2 className="font-semibold text-[var(--fg)]">作品介绍</h2>
-        <p>{game.description}</p>
-        {ratingSummary.topTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-2">
-            <span className="text-xs text-[var(--muted)]">玩家印象：</span>
-            {ratingSummary.topTags.map((tag) => (
-              <span
-                key={tag.id}
-                className="rounded-full bg-[var(--bg)] border border-[var(--line)] px-2.5 py-0.5 text-xs text-[var(--fg)]"
-              >
-                {tag.name} · {tag.count}
-              </span>
-            ))}
+      {/* 2-Column Content Area: About + Embedded Derivative Tree */}
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
+        <section className="lg:col-span-5 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold text-[var(--fg)]">
+              关于这个作品
+            </h2>
+            <p className="text-sm text-[var(--muted)] leading-relaxed whitespace-pre-line">
+              {game.description || "暂无介绍。可以直接开始，也可以看源码。"}
+            </p>
           </div>
-        )}
-      </div>
 
-      {/* Embedded First-Class Derivative Tree */}
-      <DerivativeTreeView
-        root={treeInfo.root}
-        currentGameId={game.id}
-        currentTitle={game.title}
-        totalNodes={treeInfo.totalNodes}
-        compact
-      />
+          {ratingSummary.topTags.length > 0 && (
+            <div className="space-y-2.5 border-t border-[var(--line)] pt-4">
+              <h3 className="text-xs font-semibold text-[var(--fg)]">
+                玩家印象
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {ratingSummary.topTags.map((tag) => (
+                  <div
+                    key={tag.id}
+                    className="inline-flex items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-xs"
+                  >
+                    <span className="text-[var(--fg)]">{tag.name}</span>
+                    <span className="font-mono-num text-[11px] text-[var(--muted)]">
+                      {tag.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="lg:col-span-7">
+          <DerivativeTreeView
+            root={treeInfo.root}
+            currentGameId={game.id}
+            currentTitle={game.title}
+            totalNodes={treeInfo.totalNodes}
+            compact
+          />
+        </div>
+      </div>
     </div>
   );
 }
