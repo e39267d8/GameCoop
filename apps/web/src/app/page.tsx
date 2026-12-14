@@ -48,8 +48,8 @@ export default async function HomePage({
     <div className="space-y-7">
       {/* Masthead */}
       <section className="border-b border-[var(--line)] pb-8">
-        <h1 className="max-w-[16ch] text-[32px] font-bold leading-[1.18] tracking-tight text-[var(--fg)] sm:text-[42px]">
-          开源的作品，可以接着做
+        <h1 className="text-balance text-[34px] font-bold leading-[1.15] tracking-tight text-[var(--fg)] sm:text-[46px]">
+          开源作品，没有终版
         </h1>
         <p className="mt-4 max-w-[46rem] text-[15px] leading-[1.85] text-[var(--muted)]">
           网页作品打开就能玩，大型工程整包下载。源码、协议、署名全部公开，任何人都能沿着任意一条分支继续做下去。
