@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getGameById } from "@/lib/games";
-import { getInlineSourceIfEligible } from "@/lib/storage";
-import { getVersionRatingSummary, listActiveTags } from "@/lib/ratings";
-import { getDerivativeTree } from "@/lib/tree";
+import {
+  getDerivativeTree,
+  getGameById,
+  getInlineSourceInfo,
+} from "@/server/services/gameService";
+import {
+  getVersionRatingSummary,
+  listActiveTags,
+} from "@/server/services/ratingService";
 import { GamePlayer } from "@/components/GamePlayer";
 import { ContinueModal } from "@/components/ContinueModal";
 
@@ -21,17 +26,18 @@ export default async function GamePage({
     notFound();
   }
 
-  const { game } = await getGameById(numericId);
+  const game = await getGameById(numericId);
   if (!game) {
     notFound();
   }
 
-  const [availableTags, ratingSummary, treeInfo] = await Promise.all([
-    listActiveTags(),
-    getVersionRatingSummary(game.currentVersionId),
-    getDerivativeTree(game.id),
-  ]);
-  const inlineInfo = getInlineSourceIfEligible(game.id, game.versionLabel);
+  const [availableTags, ratingSummary, treeInfo, inlineInfo] =
+    await Promise.all([
+      listActiveTags(),
+      getVersionRatingSummary(game.currentVersionId),
+      getDerivativeTree(game.id),
+      getInlineSourceInfo(game.id, game.versionLabel),
+    ]);
 
   return (
     <div className="space-y-6">

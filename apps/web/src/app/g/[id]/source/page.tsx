@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import hljs from "highlight.js";
-import { getGameById } from "@/lib/games";
 import {
-  getInlineSourceIfEligible,
-  listVersionFiles,
+  getGameById,
+  getInlineSourceInfo,
+  getVersionFiles,
   readVersionTextFile,
-} from "@/lib/storage";
-import { recordEvent } from "@/lib/events";
+} from "@/server/services/gameService";
+import { recordEvent } from "@/server/services/eventService";
 import { ContinueModal } from "@/components/ContinueModal";
 
 function formatBytes(bytes: number): string {
@@ -50,7 +50,7 @@ export default async function SourcePage({
     notFound();
   }
 
-  const { game } = await getGameById(gameId);
+  const game = await getGameById(gameId);
   if (!game) {
     notFound();
   }
@@ -60,7 +60,10 @@ export default async function SourcePage({
     payload: { gameId: game.id, version: game.versionLabel, file: file || "index.html" },
   });
 
-  const files = listVersionFiles(game.id, game.versionLabel);
+  const [files, inlineInfo] = await Promise.all([
+    getVersionFiles(game.id, game.versionLabel),
+    getInlineSourceInfo(game.id, game.versionLabel),
+  ]);
   const selectedPath =
     file && files.some((f) => f.relPath === file)
       ? file
@@ -68,10 +71,8 @@ export default async function SourcePage({
 
   const fileData =
     files.length > 0
-      ? readVersionTextFile(game.id, game.versionLabel, selectedPath)
+      ? await readVersionTextFile(game.id, game.versionLabel, selectedPath)
       : null;
-
-  const inlineInfo = getInlineSourceIfEligible(game.id, game.versionLabel);
 
   let highlightedHtml = "";
   if (fileData && !fileData.isBinary) {

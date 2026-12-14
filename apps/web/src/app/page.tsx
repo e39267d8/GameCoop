@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listLiveGames } from "@/lib/games";
+import { listLiveGames } from "@/server/services/gameService";
 
 const MOBILE_BADGE: Record<
   "native" | "overlay" | "pc_only",
@@ -28,18 +28,16 @@ export default async function HomePage({
   const activeTab = tab === "featured" ? "featured" : "all";
   const mobileOnly = mobile === "1";
 
-  const { items, usingFallback } = await listLiveGames();
-  const filtered = items.filter((g) => {
-    if (activeTab === "featured" && !g.isFeatured) return false;
-    if (mobileOnly && g.mobileState === "pc_only") return false;
-    return true;
+  const filtered = await listLiveGames({
+    featuredOnly: activeTab === "featured",
+    mobileOnly,
   });
 
   return (
     <div className="space-y-8">
       <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--accent)] font-semibold mb-2">
-          <span>玩到好游戏</span>
+          <span>玩到好作品</span>
           <span>→</span>
           <span>看源码</span>
           <span>→</span>
@@ -50,18 +48,12 @@ export default async function HomePage({
           <span>发布衍生作品</span>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">
-          开源网页游戏社区
+          开源游戏与可衍生作品社区
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-[var(--muted)] leading-relaxed">
-          浏览器里直接开玩，每款作品源码全部公开。看到喜欢的，点“接着做”复制提示词丢给你的
-          AI 工具，改成新版本再发回社区，署名永远跟着作品走。
+          每款作品源码全部公开。看到喜欢的，点“接着做”复制提示词丢给你的 AI
+          工具，改成新版本再发回社区，署名与衍生树永远跟着作品走。
         </p>
-        {usingFallback && (
-          <p className="mt-3 inline-block rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-800 border border-amber-200">
-            当前处于本地无数据库演示模式（PostgreSQL 未连接，已加载内置示例作品 #1）。运行{" "}
-            <code>docker compose up -d</code> 后即可接入完整数据库。
-          </p>
-        )}
       </section>
 
       <section className="space-y-4">
@@ -108,9 +100,7 @@ export default async function HomePage({
             >
               {mobileOnly ? "✓ 仅看手机可玩" : "仅看手机可玩"}
             </Link>
-            <span className="text-[var(--muted)]">
-              共 {filtered.length} 款
-            </span>
+            <span className="text-[var(--muted)]">共 {filtered.length} 款</span>
           </div>
         </div>
 

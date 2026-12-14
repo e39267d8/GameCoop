@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser } from "@/server/services/authService";
 import { LogoutButton } from "@/components/LogoutButton";
 import "./globals.css";
 

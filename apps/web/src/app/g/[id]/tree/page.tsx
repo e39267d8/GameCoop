@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getGameById } from "@/lib/games";
-import { getDerivativeTree, type TreeNode } from "@/lib/tree";
+import {
+  getDerivativeTree,
+  getGameById,
+  type TreeNode,
+} from "@/server/services/gameService";
 
 function renderNode(node: TreeNode, currentGameId: number, depth = 0) {
   const isCurrent = node.id === currentGameId;
@@ -64,7 +67,7 @@ export default async function DerivativeTreePage({
     notFound();
   }
 
-  const { game } = await getGameById(gameId);
+  const game = await getGameById(gameId);
   if (!game) notFound();
 
   const { root, totalNodes } = await getDerivativeTree(gameId);

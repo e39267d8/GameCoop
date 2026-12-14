@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getGameIframeUrl, getGamePlayOrigin } from "@/lib/config";
-import type { RatingSummary, TagItem } from "@/lib/ratings";
+import type {
+  RatingSummary,
+  TagItem,
+} from "@/server/services/ratingService";
 
 interface GamePlayerProps {
   gameId: number;

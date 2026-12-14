@@ -1,0 +1,324 @@
+import { db, games, gameVersions, users } from "@opengame/db";
+import { getStorageProvider, type StoredFileEntry } from "@opengame/storage";
+import {
+  INLINE_PROMPT_LIMIT_BYTES,
+  type MobileState,
+} from "@opengame/shared";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { zipSync } from "fflate";
+
+export interface GameSummary {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  authorId: number;
+  authorNickname: string;
+  licenseCode: string;
+  licenseAssets: string;
+  mobileState: MobileState;
+  inputs: string[];
+  currentVersionId: number;
+  versionLabel: string;
+  isFeatured: boolean;
+  parentId: number | null;
+}
+
+export interface TreeNode {
+  id: number;
+  title: string;
+  authorId: number;
+  authorNickname: string;
+  parentId: number | null;
+  rootId: number | null;
+  depth: number;
+  licenseCode: string;
+  children: TreeNode[];
+}
+
+export async function listLiveGames(filters?: {
+  featuredOnly?: boolean;
+  mobileOnly?: boolean;
+}): Promise<GameSummary[]> {
+  const rows = await db
+    .select({
+      id: games.id,
+      slug: games.slug,
+      title: games.title,
+      description: games.description,
+      authorId: games.authorId,
+      authorNickname: users.nickname,
+      licenseCode: games.licenseCode,
+      licenseAssets: games.licenseAssets,
+      mobileState: games.mobileState,
+      inputs: games.inputs,
+      currentVersionId: games.currentVersionId,
+      versionLabel: gameVersions.versionLabel,
+      isFeatured: games.isFeatured,
+      parentId: games.parentId,
+    })
+    .from(games)
+    .innerJoin(users, eq(games.authorId, users.id))
+    .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
+    .where(eq(games.status, "live"))
+    .orderBy(desc(games.isFeatured), desc(games.createdAt));
+
+  return rows
+    .map((r) => ({
+      ...r,
+      currentVersionId: r.currentVersionId ?? 1,
+    }))
+    .filter((g) => {
+      if (filters?.featuredOnly && !g.isFeatured) return false;
+      if (filters?.mobileOnly && g.mobileState === "pc_only") return false;
+      return true;
+    });
+}
+
+export async function getGameById(id: number): Promise<GameSummary | null> {
+  const rows = await db
+    .select({
+      id: games.id,
+      slug: games.slug,
+      title: games.title,
+      description: games.description,
+      authorId: games.authorId,
+      authorNickname: users.nickname,
+      licenseCode: games.licenseCode,
+      licenseAssets: games.licenseAssets,
+      mobileState: games.mobileState,
+      inputs: games.inputs,
+      currentVersionId: games.currentVersionId,
+      versionLabel: gameVersions.versionLabel,
+      isFeatured: games.isFeatured,
+      parentId: games.parentId,
+    })
+    .from(games)
+    .innerJoin(users, eq(games.authorId, users.id))
+    .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
+    .where(eq(games.id, id))
+    .limit(1);
+
+  if (rows.length === 0) return null;
+  const r = rows[0];
+  return {
+    ...r,
+    currentVersionId: r.currentVersionId ?? 1,
+  };
+}
+
+export async function getVersionFiles(
+  gameId: number,
+  versionLabel: string
+): Promise<StoredFileEntry[]> {
+  return getStorageProvider().listFiles(`${gameId}/${versionLabel}`);
+}
+
+export async function readVersionTextFile(
+  gameId: number,
+  versionLabel: string,
+  relPath: string
+) {
+  return getStorageProvider().readTextFile(`${gameId}/${versionLabel}`, relPath);
+}
+
+export async function getInlineSourceInfo(
+  gameId: number,
+  versionLabel: string
+): Promise<{
+  isSingleSmallFile: boolean;
+  totalBytes: number;
+  fileCount: number;
+  inlineCode: string | null;
+}> {
+  const storage = getStorageProvider();
+  const prefix = `${gameId}/${versionLabel}`;
+  const files = await storage.listFiles(prefix);
+  const totalBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
+
+  if (
+    files.length === 1 &&
+    files[0].isText &&
+    totalBytes <= INLINE_PROMPT_LIMIT_BYTES
+  ) {
+    const read = await storage.readTextFile(prefix, files[0].relPath);
+    return {
+      isSingleSmallFile: true,
+      totalBytes,
+      fileCount: 1,
+      inlineCode: read?.content ?? null,
+    };
+  }
+
+  return {
+    isSingleSmallFile: false,
+    totalBytes,
+    fileCount: files.length,
+    inlineCode: null,
+  };
+}
+
+export async function buildGameDownload(
+  gameId: number,
+  versionLabel: string,
+  slug: string,
+  forceZip = false
+): Promise<{ buffer: Uint8Array; filename: string; contentType: string } | null> {
+  const storage = getStorageProvider();
+  const prefix = `${gameId}/${versionLabel}`;
+  const files = await storage.listFiles(prefix);
+  if (files.length === 0) return null;
+
+  if (
+    !forceZip &&
+    files.length === 1 &&
+    files[0].relPath.toLowerCase().endsWith(".html")
+  ) {
+    const data = await storage.readFile(prefix, files[0].relPath);
+    if (!data) return null;
+    return {
+      buffer: data,
+      filename: `${slug}-${versionLabel}.html`,
+      contentType: "text/html; charset=utf-8",
+    };
+  }
+
+  const zipInput: Record<string, Uint8Array> = {};
+  for (const file of files) {
+    const data = await storage.readFile(prefix, file.relPath);
+    if (data) {
+      zipInput[file.relPath] = data;
+    }
+  }
+
+  const zipped = zipSync(zipInput, { level: 6 });
+  return {
+    buffer: zipped,
+    filename: `${slug}-${versionLabel}.zip`,
+    contentType: "application/zip",
+  };
+}
+
+export async function getDerivativeTree(gameId: number): Promise<{
+  root: TreeNode | null;
+  totalNodes: number;
+  directChildrenCount: number;
+  parentNode: {
+    id: number;
+    title: string;
+    authorId: number;
+    authorNickname: string;
+  } | null;
+}> {
+  const [target] = await db
+    .select({
+      id: games.id,
+      rootId: games.rootId,
+      parentId: games.parentId,
+    })
+    .from(games)
+    .where(eq(games.id, gameId))
+    .limit(1);
+
+  if (!target) {
+    return {
+      root: null,
+      totalNodes: 0,
+      directChildrenCount: 0,
+      parentNode: null,
+    };
+  }
+
+  const rootId = target.rootId ?? target.id;
+  const rows = await db
+    .select({
+      id: games.id,
+      title: games.title,
+      authorId: games.authorId,
+      authorNickname: users.nickname,
+      parentId: games.parentId,
+      rootId: games.rootId,
+      depth: games.depth,
+      licenseCode: games.licenseCode,
+    })
+    .from(games)
+    .innerJoin(users, eq(games.authorId, users.id))
+    .where(
+      and(
+        eq(games.status, "live"),
+        or(eq(games.id, rootId), eq(games.rootId, rootId))
+      )
+    )
+    .orderBy(asc(games.depth), asc(games.createdAt));
+
+  const map = new Map<number, TreeNode>();
+  for (const r of rows) {
+    map.set(r.id, { ...r, children: [] });
+  }
+
+  let root: TreeNode | null = null;
+  for (const node of map.values()) {
+    if (node.parentId && map.has(node.parentId)) {
+      map.get(node.parentId)!.children.push(node);
+    } else if (node.id === rootId) {
+      root = node;
+    }
+  }
+
+  const currentNode = map.get(gameId);
+  const parentNode =
+    target.parentId && map.has(target.parentId)
+      ? {
+          id: map.get(target.parentId)!.id,
+          title: map.get(target.parentId)!.title,
+          authorId: map.get(target.parentId)!.authorId,
+          authorNickname: map.get(target.parentId)!.authorNickname,
+        }
+      : null;
+
+  return {
+    root,
+    totalNodes: rows.length,
+    directChildrenCount: currentNode?.children.length ?? 0,
+    parentNode,
+  };
+}
+
+export async function getAuthorProfile(userId: number) {
+  const [author] = await db
+    .select({
+      id: users.id,
+      nickname: users.nickname,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!author) return null;
+
+  const authoredGames = await db
+    .select({
+      id: games.id,
+      title: games.title,
+      description: games.description,
+      licenseCode: games.licenseCode,
+      parentId: games.parentId,
+      createdAt: games.createdAt,
+    })
+    .from(games)
+    .where(and(eq(games.authorId, userId), eq(games.status, "live")))
+    .orderBy(desc(games.createdAt));
+
+  let totalDerivatives = 0;
+  if (authoredGames.length > 0) {
+    const gameIds = authoredGames.map((g) => g.id);
+    const [cnt] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(games)
+      .where(and(inArray(games.parentId, gameIds), eq(games.status, "live")));
+    totalDerivatives = cnt?.total ?? 0;
+  }
+
+  return { author, authoredGames, totalDerivatives };
+}

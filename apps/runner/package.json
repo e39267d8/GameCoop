@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@opengame/storage": "*",
     "dotenv": "^16.4.7"
   },
   "devDependencies": {

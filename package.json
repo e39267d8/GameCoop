@@ -10,10 +10,11 @@
   "scripts": {
     "dev:web": "npm run dev --workspace=@opengame/web",
     "dev:runner": "npm run dev --workspace=@opengame/runner",
-    "build": "npm run build --workspace=@opengame/db && npm run build --workspace=@opengame/runner && npm run build --workspace=@opengame/web",
+    "build": "npm run build --workspace=@opengame/shared && npm run build --workspace=@opengame/storage && npm run build --workspace=@opengame/db && npm run build --workspace=@opengame/runner && npm run build --workspace=@opengame/web",
     "db:generate": "npm run db:generate --workspace=@opengame/db",
     "db:push": "npm run db:push --workspace=@opengame/db",
     "db:seed": "npm run db:seed --workspace=@opengame/db",
-    "typecheck": "npm run typecheck --workspace=@opengame/db && npm run typecheck --workspace=@opengame/runner && npm run typecheck --workspace=@opengame/web"
+    "typecheck": "npm run typecheck --workspace=@opengame/shared && npm run typecheck --workspace=@opengame/storage && npm run typecheck --workspace=@opengame/db && npm run typecheck --workspace=@opengame/runner && npm run typecheck --workspace=@opengame/web",
+    "test": "npm run test --workspace=@opengame/shared && npm run test --workspace=@opengame/storage && npm run test --workspace=@opengame/web"
   }
 }

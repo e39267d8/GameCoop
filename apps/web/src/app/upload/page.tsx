@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
-import { getGameById } from "@/lib/games";
+import { getCurrentUser } from "@/server/services/authService";
+import { getGameById } from "@/server/services/gameService";
 import { UploadForm } from "@/components/UploadForm";
 
 export default async function UploadPage({
@@ -19,7 +19,7 @@ export default async function UploadPage({
 
   let parentInfo = null;
   if (parent && /^\d+$/.test(parent)) {
-    const { game } = await getGameById(Number(parent));
+    const game = await getGameById(Number(parent));
     if (game) {
       parentInfo = {
         id: game.id,

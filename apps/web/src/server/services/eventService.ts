@@ -8,7 +8,7 @@ export async function recordEvent(params: {
   deviceId?: string | null;
   userId?: number | null;
   payload?: Record<string, unknown>;
-}) {
+}): Promise<void> {
   try {
     const validDeviceId =
       params.deviceId && UUID_REGEX.test(params.deviceId)
@@ -21,7 +21,8 @@ export async function recordEvent(params: {
       userId: params.userId ?? null,
       payload: params.payload ?? {},
     });
-  } catch {
-    // Non-blocking: never fail user action if DB or FK is unavailable
+  } catch (err) {
+    // Telemetry is best-effort, but always log unexpected errors
+    console.warn(`[EventService] Failed to record event "${params.name}":`, err);
   }
 }

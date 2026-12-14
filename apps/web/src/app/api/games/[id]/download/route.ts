@@ -1,50 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGameById } from "@/lib/games";
-import { buildVersionDownload } from "@/lib/storage";
-import { recordEvent } from "@/lib/events";
+import { AppError } from "@opengame/shared";
+import { handleApiError } from "@/server/http";
+import { buildGameDownload, getGameById } from "@/server/services/gameService";
+import { recordEvent } from "@/server/services/eventService";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params;
-  const gameId = Number(id);
-  if (!Number.isInteger(gameId) || gameId <= 0) {
-    return NextResponse.json({ error: "Invalid game ID" }, { status: 400 });
-  }
+  try {
+    const { id } = await params;
+    const gameId = Number(id);
+    if (!Number.isInteger(gameId) || gameId <= 0) {
+      throw AppError.validation("无效的作品编号");
+    }
 
-  const { game } = await getGameById(gameId);
-  if (!game) {
-    return NextResponse.json({ error: "Game not found" }, { status: 404 });
-  }
+    const game = await getGameById(gameId);
+    if (!game) {
+      throw AppError.notFound("作品不存在");
+    }
 
-  const forceZip = req.nextUrl.searchParams.get("format") === "zip";
-  const pkg = buildVersionDownload(
-    game.id,
-    game.versionLabel,
-    game.slug,
-    forceZip
-  );
-  if (!pkg) {
-    return NextResponse.json(
-      { error: "Source files not found" },
-      { status: 404 }
+    const forceZip = req.nextUrl.searchParams.get("format") === "zip";
+    const pkg = await buildGameDownload(
+      game.id,
+      game.versionLabel,
+      game.slug,
+      forceZip
     );
+    if (!pkg) {
+      throw AppError.notFound("作品源码文件不存在");
+    }
+
+    const deviceId = req.cookies.get("og_device_id")?.value ?? null;
+    void recordEvent({
+      name: "download",
+      deviceId,
+      payload: { gameId: game.id, version: game.versionLabel, forceZip },
+    });
+
+    return new NextResponse(Buffer.from(pkg.buffer), {
+      status: 200,
+      headers: {
+        "Content-Type": pkg.contentType,
+        "Content-Disposition": `attachment; filename="${pkg.filename}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (err) {
+    return handleApiError(err, "GET /api/games/[id]/download");
   }
-
-  const deviceId = req.cookies.get("og_device_id")?.value ?? null;
-  void recordEvent({
-    name: "download",
-    deviceId,
-    payload: { gameId: game.id, version: game.versionLabel, forceZip },
-  });
-
-  return new NextResponse(Buffer.from(pkg.buffer), {
-    status: 200,
-    headers: {
-      "Content-Type": pkg.contentType,
-      "Content-Disposition": `attachment; filename="${pkg.filename}"`,
-      "Cache-Control": "no-store",
-    },
-  });
 }

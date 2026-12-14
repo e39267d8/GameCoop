@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db, games, users } from "@opengame/db";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { getAuthorProfile } from "@/server/services/gameService";
 
 export default async function AuthorPage({
   params,
@@ -14,57 +13,12 @@ export default async function AuthorPage({
     notFound();
   }
 
-  let author: { id: number; nickname: string; createdAt: Date } | null = null;
-  let authoredGames: Array<{
-    id: number;
-    title: string;
-    description: string;
-    licenseCode: string;
-    parentId: number | null;
-    createdAt: Date;
-  }> = [];
-  let totalDerivatives = 0;
-
-  try {
-    const [u] = await db
-      .select({
-        id: users.id,
-        nickname: users.nickname,
-        createdAt: users.createdAt,
-      })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (!u) notFound();
-    author = u;
-
-    authoredGames = await db
-      .select({
-        id: games.id,
-        title: games.title,
-        description: games.description,
-        licenseCode: games.licenseCode,
-        parentId: games.parentId,
-        createdAt: games.createdAt,
-      })
-      .from(games)
-      .where(and(eq(games.authorId, userId), eq(games.status, "live")))
-      .orderBy(desc(games.createdAt));
-
-    if (authoredGames.length > 0) {
-      const gameIds = authoredGames.map((g) => g.id);
-      const [cnt] = await db
-        .select({ total: sql<number>`count(*)::int` })
-        .from(games)
-        .where(
-          and(inArray(games.parentId, gameIds), eq(games.status, "live"))
-        );
-      totalDerivatives = cnt?.total ?? 0;
-    }
-  } catch {
+  const profile = await getAuthorProfile(userId);
+  if (!profile) {
     notFound();
   }
+
+  const { author, authoredGames, totalDerivatives } = profile;
 
   return (
     <div className="space-y-6">

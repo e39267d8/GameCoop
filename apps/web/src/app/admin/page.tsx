@@ -1,16 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  db,
-  devices,
-  events,
-  games,
-  gameVersions,
-  ratings,
-  users,
-} from "@opengame/db";
-import { desc, eq, sql } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/auth";
+import { SAFE_COMMON_CDNS } from "@opengame/shared";
+import { getCurrentUser } from "@/server/services/authService";
+import { getAdminDashboardData } from "@/server/services/adminService";
 import { AdminGameActions } from "@/components/AdminGameActions";
 
 export default async function AdminPage() {
@@ -30,74 +22,7 @@ export default async function AdminPage() {
     );
   }
 
-  let rows: Array<{
-    id: number;
-    title: string;
-    status: string;
-    isFeatured: boolean;
-    licenseCode: string;
-    parentId: number | null;
-    authorNickname: string;
-    sizeBytes: number | null;
-    externalHosts: string[] | null;
-    createdAt: Date;
-  }> = [];
-
-  let stats = {
-    totalGames: 0,
-    pendingReview: 0,
-    totalDevices: 0,
-    totalRatings: 0,
-    sourceViews: 0,
-    continueClicks: 0,
-  };
-
-  try {
-    rows = await db
-      .select({
-        id: games.id,
-        title: games.title,
-        status: games.status,
-        isFeatured: games.isFeatured,
-        licenseCode: games.licenseCode,
-        parentId: games.parentId,
-        authorNickname: users.nickname,
-        sizeBytes: gameVersions.sizeBytes,
-        externalHosts: gameVersions.externalHosts,
-        createdAt: games.createdAt,
-      })
-      .from(games)
-      .innerJoin(users, eq(games.authorId, users.id))
-      .leftJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
-      .orderBy(desc(games.createdAt))
-      .limit(100);
-
-    const [devCnt] = await db
-      .select({ c: sql<number>`count(*)::int` })
-      .from(devices);
-    const [ratCnt] = await db
-      .select({ c: sql<number>`count(*)::int` })
-      .from(ratings);
-    const [srcCnt] = await db
-      .select({ c: sql<number>`count(*)::int` })
-      .from(events)
-      .where(eq(events.name, "view_source"));
-    const [contCnt] = await db
-      .select({ c: sql<number>`count(*)::int` })
-      .from(events)
-      .where(eq(events.name, "continue_click"));
-
-    stats = {
-      totalGames: rows.length,
-      pendingReview: rows.filter((r) => r.status === "review").length,
-      totalDevices: devCnt?.c ?? 0,
-      totalRatings: ratCnt?.c ?? 0,
-      sourceViews: srcCnt?.c ?? 0,
-      continueClicks: contCnt?.c ?? 0,
-    };
-  } catch {
-    // DB unavailable
-  }
+  const { rows, stats } = await getAdminDashboardData();
 
   return (
     <div className="space-y-6">
@@ -199,11 +124,22 @@ export default async function AdminPage() {
                   <div>{g.authorNickname}</div>
                   <div>{g.licenseCode}</div>
                 </td>
-                <td className="px-4 py-3 text-[var(--muted)] max-w-[200px]">
+                <td className="px-4 py-3 text-[var(--muted)] max-w-[220px]">
                   {g.externalHosts && g.externalHosts.length > 0 ? (
-                    <span className="text-amber-700 break-all">
-                      {g.externalHosts.join(", ")}
-                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {g.externalHosts.map((host) => (
+                        <span
+                          key={host}
+                          className={`rounded px-1.5 py-0.5 text-[11px] ${
+                            SAFE_COMMON_CDNS.has(host)
+                              ? "bg-[var(--ok-soft)] text-[var(--ok)]"
+                              : "bg-amber-50 text-amber-800"
+                          }`}
+                        >
+                          {host}
+                        </span>
+                      ))}
+                    </div>
                   ) : (
                     <span className="text-[var(--ok)]">无外链</span>
                   )}
@@ -223,7 +159,7 @@ export default async function AdminPage() {
                   colSpan={5}
                   className="px-4 py-8 text-center text-[var(--muted)]"
                 >
-                  暂无作品记录（或数据库未连接）
+                  暂无作品记录
                 </td>
               </tr>
             )}

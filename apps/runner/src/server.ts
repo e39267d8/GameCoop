@@ -3,17 +3,19 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LocalDiskStorage, getStorageProvider } from "@opengame/storage";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 dotenv.config({ path: path.join(REPO_ROOT, ".env") });
 
 const PORT = Number(process.env.RUNNER_PORT || 3001);
-const STORAGE_ROOT = process.env.GAMES_STORAGE_DIR
-  ? path.resolve(REPO_ROOT, process.env.GAMES_STORAGE_DIR)
-  : path.join(REPO_ROOT, "storage/games");
 const PARENT_ORIGIN =
   process.env.RUNNER_ALLOWED_PARENT_ORIGIN || "http://localhost:3000";
+
+const storage = process.env.GAMES_STORAGE_DIR
+  ? new LocalDiskStorage(path.resolve(REPO_ROOT, process.env.GAMES_STORAGE_DIR))
+  : getStorageProvider();
 
 const SHIM_PATH = fs.existsSync(path.resolve(__dirname, "shim.js"))
   ? path.resolve(__dirname, "shim.js")
@@ -42,6 +44,8 @@ const MIME_TYPES: Record<string, string> = {
   ".woff": "font/woff",
   ".ttf": "font/ttf",
   ".txt": "text/plain; charset=utf-8",
+  ".glb": "model/gltf-binary",
+  ".gltf": "model/gltf+json",
 };
 
 function parseGameIdFromHost(hostHeader: string | undefined): string | null {
@@ -67,7 +71,7 @@ function send404(res: http.ServerResponse, msg = "Not Found") {
   res.end(msg);
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
 
@@ -75,14 +79,12 @@ const server = http.createServer((req, res) => {
   const parsed = new URL(rawUrl, "http://localhost");
   const pathname = decodeURIComponent(parsed.pathname);
 
-  // Health check
   if (pathname === "/__og_health") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ ok: true, storageRoot: STORAGE_ROOT }));
+    res.end(JSON.stringify({ ok: true, driver: storage.driver }));
     return;
   }
 
-  // Serve injected shim
   if (pathname === "/__og_shim.js") {
     res.writeHead(200, {
       "Content-Type": "application/javascript; charset=utf-8",
@@ -92,7 +94,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Extract game ID from subdomain: g123.opengameplay.xxx or g123.localhost:3001
   const gameId = parseGameIdFromHost(req.headers.host);
   if (!gameId) {
     res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
@@ -100,7 +101,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Path must be /<version>/...
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length === 0) {
     send404(res, "Version missing in path (expected /v1/)");
@@ -114,40 +114,18 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const versionRoot = path.resolve(STORAGE_ROOT, gameId, version);
-  // Prevent escaping STORAGE_ROOT
-  if (!versionRoot.startsWith(STORAGE_ROOT + path.sep)) {
-    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Forbidden");
-    return;
-  }
-
+  const prefix = `${gameId}/${version}`;
   const relFile = segments.slice(1).join("/") || "index.html";
-  let targetFile = path.resolve(versionRoot, relFile);
-
-  if (
-    targetFile !== versionRoot &&
-    !targetFile.startsWith(versionRoot + path.sep)
-  ) {
-    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Forbidden");
-    return;
-  }
-
-  if (fs.existsSync(targetFile) && fs.statSync(targetFile).isDirectory()) {
-    targetFile = path.join(targetFile, "index.html");
-  }
-
-  if (!fs.existsSync(targetFile) || !fs.statSync(targetFile).isFile()) {
-    send404(res);
-    return;
-  }
-
-  const ext = path.extname(targetFile).toLowerCase();
+  const ext = path.extname(relFile).toLowerCase();
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
 
   if (ext === ".html" || ext === ".htm") {
-    const html = fs.readFileSync(targetFile, "utf-8");
+    const buf = await storage.readFile(prefix, relFile);
+    if (!buf) {
+      send404(res);
+      return;
+    }
+    const html = new TextDecoder("utf-8").decode(buf);
     const injected = injectShim(html, gameId, version);
     res.writeHead(200, {
       "Content-Type": contentType,
@@ -157,15 +135,31 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Fast-path local streaming if supported, otherwise buffer from StorageProvider
+  const localPath = storage.resolveLocalFilePath?.(prefix, relFile);
+  if (localPath) {
+    res.writeHead(200, {
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=3600",
+    });
+    fs.createReadStream(localPath).pipe(res);
+    return;
+  }
+
+  const fileBuf = await storage.readFile(prefix, relFile);
+  if (!fileBuf) {
+    send404(res);
+    return;
+  }
   res.writeHead(200, {
     "Content-Type": contentType,
     "Cache-Control": "public, max-age=3600",
   });
-  fs.createReadStream(targetFile).pipe(res);
+  res.end(Buffer.from(fileBuf));
 });
 
 server.listen(PORT, () => {
   console.log(
-    `[OpenGame Runner] Listening on http://g1.localhost:${PORT} (storage: ${STORAGE_ROOT})`
+    `[GameCoop Runner] Listening on port ${PORT} (storage driver: ${storage.driver})`
   );
 });
