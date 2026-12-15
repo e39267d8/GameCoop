@@ -8,7 +8,7 @@ import {
   GitBranch,
   Layers,
   Play,
-  Sparkles,
+  Rocket,
   Upload,
   Users,
   X,
@@ -53,21 +53,25 @@ function buildHomeUrl(params: {
 const PILLARS = [
   {
     icon: Code2,
+    boxed: true,
     title: "开源与共享",
     desc: "源代码开放，欢迎学习与再创作",
   },
   {
     icon: Layers,
+    boxed: false,
     title: "持续迭代",
     desc: "版本透明，见证作品的成长",
   },
   {
     icon: Users,
+    boxed: false,
     title: "社区协作",
     desc: "基于任意分支接着做，共同改进",
   },
   {
-    icon: Sparkles,
+    icon: Rocket,
+    boxed: false,
     title: "发现灵感",
     desc: "在他人的作品中获得新的创意",
   },
@@ -130,9 +134,9 @@ export default async function HomePage({
               aria-hidden="true"
               className="block w-full h-auto object-contain select-none"
             />
-            {/* Seamless left & bottom edge fade into #131426 without tinting or dimming the scene */}
+            {/* Gentle left-edge seam blend & thin bottom seam so the cyan river shines clearly */}
             <div className="absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-[#131426] via-[#131426]/65 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#131426] via-[#131426]/55 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#131426] to-transparent" />
           </div>
 
           {/* Mobile background adaptation */}
@@ -182,23 +186,29 @@ export default async function HomePage({
             </div>
           </div>
 
-          {/* 4-Pillar Feature Strip (Enlarged icons, typography & balanced breathing room) */}
-          <div className="mt-12 sm:mt-14 grid grid-cols-1 rounded-xl border border-white/12 bg-[#16182c]/88 backdrop-blur-md sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/10">
+          {/* 4-Pillar Translucent Feature Strip */}
+          <div className="mt-12 sm:mt-14 grid grid-cols-1 rounded-xl border border-white/[0.12] bg-white/[0.075] backdrop-blur-md sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/[0.08]">
             {PILLARS.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
-                  className="flex items-start gap-4 px-6 py-5"
+                  className="flex items-center gap-4 px-6 py-5"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#8b73ff]/35 bg-[#6d4aff]/20 text-[#b4a3ff]">
-                    <Icon className="h-5 w-5" strokeWidth={1.85} />
-                  </div>
+                  {item.boxed ? (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#a78bfa]/30 bg-[#7c5cff]/25 text-[#c4b5fd]">
+                      <Icon className="h-5 w-5" strokeWidth={1.9} />
+                    </div>
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center text-[#b7a6ff]">
+                      <Icon className="h-7 w-7" strokeWidth={1.7} />
+                    </div>
+                  )}
                   <div className="min-w-0 space-y-1">
-                    <div className="text-[14px] font-semibold text-white leading-snug">
+                    <div className="text-[15px] font-semibold text-white leading-snug">
                       {item.title}
                     </div>
-                    <div className="text-[12.5px] text-slate-300 leading-relaxed">
+                    <div className="text-[13px] text-slate-300/95 leading-snug">
                       {item.desc}
                     </div>
                   </div>
