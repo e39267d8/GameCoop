@@ -120,19 +120,19 @@ export default async function HomePage({
     <div className="space-y-9 pb-12">
       {/* Full-bleed Dark Hero + 4-Pillar Strip */}
       <section className="relative left-1/2 w-screen -translate-x-1/2 -mt-6 sm:-mt-8 overflow-hidden bg-[#131426] text-white">
-        {/* Exact User-Provided Pixel Art Bonfire Scene — Preserved Cleanly on Right */}
-        <div className="pointer-events-none absolute inset-0">
-          {/* Desktop right-anchored scene preserving traveler, campfire, moon, castle & bridge */}
-          <div className="hidden md:block absolute inset-y-0 right-0 left-[30%] lg:left-[35%] xl:left-[37%]">
+        {/* Exact User-Provided Pixel Art Bonfire Scene — Uncropped, Proportional, Right-Anchored */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Desktop: right:0 top:0, width min(64vw, 1320px), auto height (original 1024x326 ratio) */}
+          <div className="hidden md:block absolute top-0 right-0 w-[min(64vw,1320px)]">
             <img
               src="/images/hero-scene.jpg"
               alt=""
               aria-hidden="true"
-              className="h-full w-full object-cover object-left"
+              className="block w-full h-auto object-contain select-none"
             />
-            {/* Gentle left-edge seam blend only; no purple tint, no blur, no dimming over scene */}
-            <div className="absolute inset-y-0 left-0 w-44 bg-gradient-to-r from-[#131426] via-[#131426]/65 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#131426] to-transparent" />
+            {/* Seamless left & bottom edge fade into #131426 without tinting or dimming the scene */}
+            <div className="absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-[#131426] via-[#131426]/65 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#131426] via-[#131426]/55 to-transparent" />
           </div>
 
           {/* Mobile background adaptation */}
