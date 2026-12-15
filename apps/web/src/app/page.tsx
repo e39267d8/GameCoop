@@ -112,28 +112,44 @@ export default async function HomePage({
 
   const modeFilters = [
     { key: "all", label: "全部" },
-    { key: "web", label: "网页即玩" },
+    { key: "web", label: "网页试玩" },
     { key: "downloadable", label: "下载运行" },
   ] as const;
 
   return (
     <div className="space-y-9 pb-12">
-      {/* Full-bleed Dark Cinematic Hero + 4-Pillar Feature Strip */}
-      <section className="relative left-1/2 w-screen -translate-x-1/2 -mt-6 sm:-mt-8 overflow-hidden bg-[#121324] text-white">
-        {/* Crisp Voxel Art Night Scene (moon & illuminated pagoda naturally on right) */}
+      {/* Full-bleed Dark Hero + 4-Pillar Strip */}
+      <section className="relative left-1/2 w-screen -translate-x-1/2 -mt-6 sm:-mt-8 overflow-hidden bg-[#131426] text-white">
+        {/* Exact User-Provided Pixel Art Bonfire Scene — Preserved Cleanly on Right */}
         <div className="pointer-events-none absolute inset-0">
-          <img
-            src="/images/hero-scene.jpg"
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover object-right opacity-90"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#121324] via-[#121324]/84 via-38% to-[#121324]/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121324] via-transparent to-[#121324]/35" />
+          {/* Desktop right-anchored scene preserving traveler, campfire, moon, castle & bridge */}
+          <div className="hidden md:block absolute inset-y-0 right-0 left-[30%] lg:left-[35%] xl:left-[37%]">
+            <img
+              src="/images/hero-scene.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover object-left"
+            />
+            {/* Gentle left-edge seam blend only; no purple tint, no blur, no dimming over scene */}
+            <div className="absolute inset-y-0 left-0 w-44 bg-gradient-to-r from-[#131426] via-[#131426]/65 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#131426] to-transparent" />
+          </div>
+
+          {/* Mobile background adaptation */}
+          <div className="block md:hidden absolute inset-0">
+            <img
+              src="/images/hero-scene.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover object-[35%_center]"
+            />
+            <div className="absolute inset-0 bg-[#131426]/70" />
+            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#131426] to-transparent" />
+          </div>
         </div>
 
         <div className="gc-container relative pt-12 pb-10 sm:pt-16 sm:pb-12">
-          <div className="max-w-xl space-y-5">
+          <div className="max-w-lg space-y-5">
             <h1 className="text-[34px] sm:text-[46px] font-extrabold leading-[1.16] tracking-tight text-white">
               开源游戏，
               <br />
@@ -141,7 +157,7 @@ export default async function HomePage({
               <span className="text-[#a78bfa]">更大的游乐场。</span>
             </h1>
 
-            <p className="text-[14px] sm:text-[15px] leading-[1.8] text-slate-200/90 max-w-lg">
+            <p className="text-[14px] sm:text-[15px] leading-[1.8] text-slate-200/90">
               GameCoop 是一个开放、自由、共享的开源游戏社区。
               <br className="hidden sm:inline" />
               在这里发现、试玩、下载和接着做开源作品，让创意被更多人看见。
@@ -158,7 +174,7 @@ export default async function HomePage({
               </a>
               <Link
                 href="/upload"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-[#121324]/55 px-5 py-2.5 text-[13px] font-medium text-white backdrop-blur-xs transition hover:border-white/45 hover:bg-white/12"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-[#131426]/65 px-5 py-2.5 text-[13px] font-medium text-white backdrop-blur-xs transition hover:border-white/45 hover:bg-white/12"
               >
                 <Upload className="h-4 w-4" />
                 <span>发布作品</span>
@@ -166,23 +182,23 @@ export default async function HomePage({
             </div>
           </div>
 
-          {/* 4-Pillar Translucent Dark Strip with Clean Dividers */}
-          <div className="mt-10 sm:mt-12 grid grid-cols-1 rounded-xl border border-white/12 bg-[#16182c]/85 backdrop-blur-md sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/10">
+          {/* 4-Pillar Feature Strip (Enlarged icons, typography & balanced breathing room) */}
+          <div className="mt-12 sm:mt-14 grid grid-cols-1 rounded-xl border border-white/12 bg-[#16182c]/88 backdrop-blur-md sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/10">
             {PILLARS.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
-                  className="flex items-start gap-3.5 px-5 py-4"
+                  className="flex items-start gap-4 px-6 py-5"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#8b73ff]/35 bg-[#6d4aff]/20 text-[#b4a3ff]">
-                    <Icon className="h-4.5 w-4.5" strokeWidth={1.9} />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#8b73ff]/35 bg-[#6d4aff]/20 text-[#b4a3ff]">
+                    <Icon className="h-5 w-5" strokeWidth={1.85} />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-white">
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-[14px] font-semibold text-white leading-snug">
                       {item.title}
                     </div>
-                    <div className="mt-0.5 text-[12px] text-slate-300/85 leading-snug">
+                    <div className="text-[12.5px] text-slate-300 leading-relaxed">
                       {item.desc}
                     </div>
                   </div>
@@ -193,21 +209,28 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Light Content Zone: Adaptive Works Showcase + Real Community Activity Sidebar */}
+      {/* Light Content Zone: Works Showcase + Real Community Activity Sidebar */}
       <section
         id="works"
         className="scroll-mt-20 grid grid-cols-1 gap-7 xl:grid-cols-12 items-start"
       >
         {/* Main Works Column */}
         <div className="xl:col-span-9 space-y-5">
-          {/* Header: Clear Separation between Sort (Left) and Mode Filter (Right) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3.5">
+          {/* Toolbar: Distinct Sort Group (Left) vs Run-Mode Filter Group (Right) */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-[20px] font-bold tracking-tight text-[var(--fg)]">
                 {searchQuery ? `搜索“${searchQuery}”` : "最新作品"}
               </h2>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="排序方式"
+              >
+                <span className="hidden sm:inline text-[11px] font-medium text-[var(--muted)] mr-0.5">
+                  排序
+                </span>
                 {sortTabs.map((t) => {
                   const active = activeSort === t.key;
                   return (
@@ -241,25 +264,34 @@ export default async function HomePage({
               )}
             </div>
 
-            <div className="flex items-center gap-3 text-[12px]">
-              <div className="flex items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
-                {modeFilters.map((m) => (
-                  <Link
-                    key={m.key}
-                    href={buildHomeUrl({
-                      sort: activeSort,
-                      mode: m.key,
-                      q: searchQuery,
-                    })}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
-                      activeMode === m.key
-                        ? "bg-[var(--fg)] text-white"
-                        : "text-[var(--muted)] hover:text-[var(--fg)]"
-                    }`}
-                  >
-                    {m.label}
-                  </Link>
-                ))}
+            <div className="flex flex-wrap items-center gap-3 text-[12px]">
+              <div
+                className="flex items-center gap-1.5"
+                role="group"
+                aria-label="运行方式"
+              >
+                <span className="text-[11px] font-medium text-[var(--muted)]">
+                  运行方式
+                </span>
+                <div className="flex items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
+                  {modeFilters.map((m) => (
+                    <Link
+                      key={m.key}
+                      href={buildHomeUrl({
+                        sort: activeSort,
+                        mode: m.key,
+                        q: searchQuery,
+                      })}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                        activeMode === m.key
+                          ? "bg-[var(--fg)] text-white"
+                          : "text-[var(--muted)] hover:text-[var(--fg)]"
+                      }`}
+                    >
+                      {m.label}
+                    </Link>
+                  ))}
+                </div>
               </div>
               <span className="font-mono-num text-[var(--muted)]">
                 {gamesList.length} 个作品
@@ -267,7 +299,7 @@ export default async function HomePage({
             </div>
           </div>
 
-          {/* Adaptive Works Layout: 1 = Spotlight, 2 = 2-col, 3+ = 3-col */}
+          {/* Adaptive Works Layout: 1 = Compact Balanced Spotlight, 2 = 2-col, 3+ = 3-col */}
           {gamesList.length === 1 ? (
             (() => {
               const game = gamesList[0];
@@ -280,7 +312,7 @@ export default async function HomePage({
                 <article className="group grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-[0_1px_3px_rgba(18,19,36,0.05)] transition hover:border-[#6d4aff]/35 hover:shadow-[0_10px_28px_rgba(18,19,36,0.08)] lg:grid-cols-12">
                   <Link
                     href={`/g/${game.id}`}
-                    className="relative block lg:col-span-7 bg-[#171821]"
+                    className="relative block lg:col-span-6 bg-[#171821]"
                   >
                     <WorkCover
                       id={game.id}
@@ -302,40 +334,47 @@ export default async function HomePage({
                     </span>
                   </Link>
 
-                  <div className="flex flex-col justify-between p-6 lg:col-span-5">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
-                          {isDownloadable ? "下载运行" : "网页即玩"}
-                        </span>
-                        {cardTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 font-mono-num text-[11px] text-[var(--muted)]"
-                          >
-                            {tag}
+                  <div className="flex flex-col justify-between p-6 lg:col-span-6">
+                    <div className="space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                            {isDownloadable ? "下载运行" : "网页试玩"}
                           </span>
-                        ))}
+                          {cardTags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 font-mono-num text-[11px] text-[var(--muted)]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                        <span className="font-mono-num text-[11px] text-[var(--muted)]">
+                          {game.versionLabel}
+                        </span>
                       </div>
 
                       <Link href={`/g/${game.id}`} className="block space-y-2">
-                        <h3 className="text-[22px] font-bold tracking-tight text-[var(--fg)] group-hover:text-[var(--accent)] transition">
+                        <h3 className="text-[22px] font-bold leading-snug tracking-tight text-[var(--fg)] group-hover:text-[var(--accent)] transition">
                           {game.title}
                         </h3>
-                        <p className="text-[13px] leading-[1.75] text-[var(--muted)]">
+                        <p className="text-[13.5px] leading-[1.75] text-[var(--muted)]">
                           {game.description ||
                             "暂无介绍。可以直接开始，也可以查看源码。"}
                         </p>
                       </Link>
 
-                      <div className="flex items-center gap-2 pt-1 text-[12px] text-[var(--muted)]">
-                        <span>作者</span>
-                        <Link
-                          href={`/u/${game.authorId}`}
-                          className="font-semibold text-[var(--fg)] hover:text-[var(--accent)]"
-                        >
-                          {game.authorNickname}
-                        </Link>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--muted)]">
+                        <span>
+                          作者{" "}
+                          <Link
+                            href={`/u/${game.authorId}`}
+                            className="font-semibold text-[var(--fg)] hover:text-[var(--accent)]"
+                          >
+                            {game.authorNickname}
+                          </Link>
+                        </span>
                         {game.derivativeCount > 0 && (
                           <>
                             <span className="text-[var(--line-strong)]">·</span>
@@ -347,42 +386,37 @@ export default async function HomePage({
                       </div>
                     </div>
 
-                    <div className="mt-6 space-y-4 border-t border-[var(--line)] pt-4">
-                      <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
-                        <div className="flex items-center gap-3.5">
-                          <span
-                            className="inline-flex items-center gap-1 font-mono-num"
-                            title="累计下载次数"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            <span>{game.downloadCount}</span>
-                          </span>
-                          <FavoriteButton
-                            gameId={game.id}
-                            initialCount={game.favoriteCount}
-                            initialFavorited={userFavIds.has(game.id)}
-                            compact
-                          />
-                        </div>
-                        <span className="font-mono-num text-[11px]">
-                          {game.versionLabel}
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+                      <div className="flex items-center gap-3.5 text-[12px] text-[var(--muted)]">
+                        <span
+                          className="inline-flex items-center gap-1 font-mono-num"
+                          title="累计下载次数"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>{game.downloadCount}</span>
                         </span>
+                        <FavoriteButton
+                          gameId={game.id}
+                          initialCount={game.favoriteCount}
+                          initialFavorited={userFavIds.has(game.id)}
+                          compact
+                        />
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <Link
-                          href={`/g/${game.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#6d4aff] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-[#5b38e6]"
-                        >
-                          <span>{isDownloadable ? "查看与下载" : "开始试玩"}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/g/${game.id}/source`}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-[12px] font-medium text-[var(--fg)] transition hover:border-[var(--line-strong)] hover:bg-[var(--bg)]"
                         >
                           <Code2 className="h-3.5 w-3.5 text-[var(--muted)]" />
                           <span>读源码</span>
+                        </Link>
+                        <Link
+                          href={`/g/${game.id}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#6d4aff] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-[#5b38e6]"
+                        >
+                          <span>{isDownloadable ? "查看与下载" : "开始试玩"}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
                     </div>
@@ -441,7 +475,7 @@ export default async function HomePage({
                       <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
                         <div className="flex flex-wrap items-center gap-1 min-w-0">
                           <span className="rounded bg-[var(--bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                            {isDownloadable ? "下载运行" : "网页即玩"}
+                            {isDownloadable ? "下载运行" : "网页试玩"}
                           </span>
                           {cardTags.map((tag) => (
                             <span
@@ -499,17 +533,12 @@ export default async function HomePage({
           )}
         </div>
 
-        {/* Right Sidebar: Real Community Activities + Publish CTA */}
+        {/* Right Sidebar: Honest Community Activity + Publish CTA */}
         <aside className="xl:col-span-3 space-y-5">
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--fg)]">
-                <Activity className="h-4 w-4 text-[var(--accent)]" />
-                <span>社区动态</span>
-              </div>
-              <span className="font-mono-num text-[11px] text-[var(--muted)]">
-                实时
-              </span>
+            <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--fg)]">
+              <Activity className="h-4 w-4 text-[var(--accent)]" />
+              <span>社区动态</span>
             </div>
 
             {activities.length > 0 ? (
@@ -553,7 +582,7 @@ export default async function HomePage({
               </ul>
             ) : (
               <p className="text-xs text-[var(--muted)] leading-relaxed">
-                暂无动态。发布第一款作品后会在这里实时显示。
+                暂无动态。发布第一款作品后会在这里显示。
               </p>
             )}
           </div>
