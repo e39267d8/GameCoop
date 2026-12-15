@@ -28,7 +28,7 @@ export default async function RootLayout({
     <html lang="zh-CN">
       <body className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
         <header className="sticky top-0 z-40 border-b border-white/10 bg-[#121324]/95 text-white backdrop-blur-md">
-          <div className="mx-auto flex h-15 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="gc-container flex h-15 items-center justify-between gap-4">
             <div className="flex items-center gap-6">
               <Link
                 href="/"
@@ -85,12 +85,12 @@ export default async function RootLayout({
           <NavLinks mobile />
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <main className="gc-container flex-1 py-6 sm:py-8">
           {children}
         </main>
 
         <footer className="border-t border-[var(--line)] bg-[var(--surface)] py-7 text-xs text-[var(--muted)]">
-          <div className="mx-auto flex max-w-[1360px] flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="gc-container flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <div className="font-medium text-[var(--fg)]">
                 {SITE_NAME} · gamecoop.org · 平台代码以 AGPL-3.0 开源

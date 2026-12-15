@@ -53,6 +53,22 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Unified responsive page container (1480px max on wide desktops, balanced gutters at 1440/1664/1920px) */
+.gc-container {
+  width: min(1480px, calc(100% - 2rem));
+  margin-inline: auto;
+}
+@media (min-width: 768px) {
+  .gc-container {
+    width: min(1480px, calc(100% - 3rem));
+  }
+}
+@media (min-width: 1280px) {
+  .gc-container {
+    width: min(1480px, calc(100% - 4.5rem));
+  }
+}
+
 /* Architectural blueprint dot grid for coverless work specimens */
 .bg-specimen-grid {
   background-color: #171821;
