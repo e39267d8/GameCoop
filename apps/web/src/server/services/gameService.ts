@@ -1,11 +1,12 @@
-import { db, games, gameVersions, users } from "@opengame/db";
+import { db, favorites, games, gameVersions, users } from "@opengame/db";
 import { getStorageProvider, type StoredFileEntry } from "@opengame/storage";
 import {
+  AppError,
   INLINE_PROMPT_LIMIT_BYTES,
   type DistributionMode,
   type MobileState,
 } from "@opengame/shared";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { zipSync } from "fflate";
 
 export interface GameSummary {
@@ -32,6 +33,22 @@ export interface GameSummary {
   parentId: number | null;
   changeSummary: string;
   derivativeCount: number;
+  downloadCount: number;
+  favoriteCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CommunityActivity {
+  id: string;
+  kind: "publish" | "derive";
+  gameId: number;
+  gameTitle: string;
+  authorId: number;
+  authorNickname: string;
+  parentId: number | null;
+  parentTitle: string | null;
+  createdAt: Date;
 }
 
 export interface TreeNode {
@@ -69,7 +86,7 @@ const PREVIEW_SAMPLE_GAME: GameSummary = {
   platforms: [],
   runInstructions: "",
   repoUrl: null,
-  cover: null,
+  cover: "/api/media/covers/1/cover.png",
   mobileState: "native",
   inputs: ["keyboard", "mouse", "touch"],
   currentVersionId: 1,
@@ -80,23 +97,65 @@ const PREVIEW_SAMPLE_GAME: GameSummary = {
   parentId: null,
   changeSummary: "",
   derivativeCount: 0,
+  downloadCount: 0,
+  favoriteCount: 0,
+  createdAt: new Date("2026-12-14T00:00:00Z"),
+  updatedAt: new Date("2026-12-14T00:00:00Z"),
 };
+
+export type GameSortOption = "latest" | "popular" | "updated" | "most_derived";
 
 export async function listLiveGames(filters?: {
   featuredOnly?: boolean;
   mobileOnly?: boolean;
   mode?: DistributionMode;
-  sortBy?: "latest" | "most_derived";
+  sortBy?: GameSortOption;
+  q?: string;
 }): Promise<GameSummary[]> {
+  const queryText = filters?.q?.trim() || "";
+
   if (isLocalPreviewDemo()) {
     return [PREVIEW_SAMPLE_GAME].filter((g) => {
       if (filters?.featuredOnly && !g.isFeatured) return false;
       if (filters?.mode && g.distributionMode !== filters.mode) return false;
       if (filters?.mobileOnly && g.mobileState === "pc_only") return false;
+      if (queryText) {
+        const needle = queryText.toLowerCase();
+        const hay = `${g.title} ${g.description} ${g.authorNickname}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
       return true;
     });
   }
-  const [rows, derivRows] = await Promise.all([
+
+  const conditions = [eq(games.status, "live")];
+  if (filters?.featuredOnly) {
+    conditions.push(eq(games.isFeatured, true));
+  }
+  if (filters?.mode) {
+    conditions.push(eq(games.distributionMode, filters.mode));
+  }
+  if (filters?.mobileOnly) {
+    conditions.push(eq(games.distributionMode, "web_hosted"));
+    conditions.push(sql`${games.mobileState} != 'pc_only'`);
+  }
+  if (queryText) {
+    const pattern = `%${queryText}%`;
+    const searchCond = or(
+      ilike(games.title, pattern),
+      ilike(games.description, pattern),
+      ilike(users.nickname, pattern),
+      sql`array_to_string(${games.platforms}, ',') ILIKE ${pattern}`
+    );
+    if (searchCond) conditions.push(searchCond);
+  }
+
+  const orderClause =
+    filters?.sortBy === "updated"
+      ? [desc(games.updatedAt), desc(games.createdAt)]
+      : [desc(games.createdAt)];
+
+  const [rows, derivRows, favRows] = await Promise.all([
     db
       .select({
         id: games.id,
@@ -121,12 +180,16 @@ export async function listLiveGames(filters?: {
         isFeatured: games.isFeatured,
         parentId: games.parentId,
         changeSummary: games.changeSummary,
+        downloadCount: games.downloadCount,
+        createdAt: games.createdAt,
+        updatedAt: games.updatedAt,
       })
       .from(games)
       .innerJoin(users, eq(games.authorId, users.id))
       .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
-      .where(eq(games.status, "live"))
-      .orderBy(desc(games.isFeatured), desc(games.createdAt)),
+      .where(and(...conditions))
+      .orderBy(...orderClause)
+      .limit(120),
     db
       .select({
         rootId: games.rootId,
@@ -134,9 +197,15 @@ export async function listLiveGames(filters?: {
       })
       .from(games)
       .where(eq(games.status, "live")),
+    db
+      .select({
+        gameId: favorites.gameId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(favorites)
+      .groupBy(favorites.gameId),
   ]);
 
-  // Count total derivatives in each root tree & direct children per parent
   const directCountMap = new Map<number, number>();
   const treeExtraCountMap = new Map<number, number>();
   for (const d of derivRows) {
@@ -151,28 +220,29 @@ export async function listLiveGames(filters?: {
     }
   }
 
-  let list = rows
-    .map((r) => ({
-      ...r,
-      currentVersionId: r.currentVersionId ?? 1,
-      derivativeCount:
-        r.parentId === null
-          ? treeExtraCountMap.get(r.id) ?? 0
-          : directCountMap.get(r.id) ?? 0,
-    }))
-    .filter((g) => {
-      if (filters?.featuredOnly && !g.isFeatured) return false;
-      if (filters?.mode && g.distributionMode !== filters.mode) return false;
-      if (
-        filters?.mobileOnly &&
-        (g.distributionMode !== "web_hosted" || g.mobileState === "pc_only")
-      ) {
-        return false;
-      }
-      return true;
-    });
+  const favCountMap = new Map<number, number>();
+  for (const f of favRows) {
+    favCountMap.set(f.gameId, f.count);
+  }
 
-  if (filters?.sortBy === "most_derived") {
+  let list: GameSummary[] = rows.map((r) => ({
+    ...r,
+    currentVersionId: r.currentVersionId ?? 1,
+    derivativeCount:
+      r.parentId === null
+        ? treeExtraCountMap.get(r.id) ?? 0
+        : directCountMap.get(r.id) ?? 0,
+    favoriteCount: favCountMap.get(r.id) ?? 0,
+  }));
+
+  if (filters?.sortBy === "popular") {
+    list = list.sort((a, b) => {
+      const scoreA = a.downloadCount + a.favoriteCount * 3 + a.derivativeCount * 5;
+      const scoreB = b.downloadCount + b.favoriteCount * 3 + b.derivativeCount * 5;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
+  } else if (filters?.sortBy === "most_derived") {
     list = list
       .filter((g) => g.parentId === null)
       .sort((a, b) => b.derivativeCount - a.derivativeCount);
@@ -185,36 +255,45 @@ export async function getGameById(id: number): Promise<GameSummary | null> {
   if (isLocalPreviewDemo()) {
     return id === 1 ? PREVIEW_SAMPLE_GAME : null;
   }
-  const rows = await db
-    .select({
-      id: games.id,
-      slug: games.slug,
-      title: games.title,
-      description: games.description,
-      authorId: games.authorId,
-      authorNickname: users.nickname,
-      licenseCode: games.licenseCode,
-      licenseAssets: games.licenseAssets,
-      distributionMode: games.distributionMode,
-      platforms: games.platforms,
-      runInstructions: games.runInstructions,
-      repoUrl: games.repoUrl,
-      cover: games.cover,
-      mobileState: games.mobileState,
-      inputs: games.inputs,
-      currentVersionId: games.currentVersionId,
-      versionLabel: gameVersions.versionLabel,
-      sizeBytes: gameVersions.sizeBytes,
-      fileCount: gameVersions.fileCount,
-      isFeatured: games.isFeatured,
-      parentId: games.parentId,
-      changeSummary: games.changeSummary,
-    })
-    .from(games)
-    .innerJoin(users, eq(games.authorId, users.id))
-    .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
-    .where(eq(games.id, id))
-    .limit(1);
+  const [rows, favRow] = await Promise.all([
+    db
+      .select({
+        id: games.id,
+        slug: games.slug,
+        title: games.title,
+        description: games.description,
+        authorId: games.authorId,
+        authorNickname: users.nickname,
+        licenseCode: games.licenseCode,
+        licenseAssets: games.licenseAssets,
+        distributionMode: games.distributionMode,
+        platforms: games.platforms,
+        runInstructions: games.runInstructions,
+        repoUrl: games.repoUrl,
+        cover: games.cover,
+        mobileState: games.mobileState,
+        inputs: games.inputs,
+        currentVersionId: games.currentVersionId,
+        versionLabel: gameVersions.versionLabel,
+        sizeBytes: gameVersions.sizeBytes,
+        fileCount: gameVersions.fileCount,
+        isFeatured: games.isFeatured,
+        parentId: games.parentId,
+        changeSummary: games.changeSummary,
+        downloadCount: games.downloadCount,
+        createdAt: games.createdAt,
+        updatedAt: games.updatedAt,
+      })
+      .from(games)
+      .innerJoin(users, eq(games.authorId, users.id))
+      .innerJoin(gameVersions, eq(games.currentVersionId, gameVersions.id))
+      .where(eq(games.id, id))
+      .limit(1),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(favorites)
+      .where(eq(favorites.gameId, id)),
+  ]);
 
   if (rows.length === 0) return null;
   const r = rows[0];
@@ -222,7 +301,137 @@ export async function getGameById(id: number): Promise<GameSummary | null> {
     ...r,
     currentVersionId: r.currentVersionId ?? 1,
     derivativeCount: 0,
+    favoriteCount: favRow[0]?.count ?? 0,
   };
+}
+
+export async function incrementGameDownload(gameId: number): Promise<void> {
+  if (isLocalPreviewDemo()) return;
+  try {
+    await db
+      .update(games)
+      .set({
+        downloadCount: sql`${games.downloadCount} + 1`,
+      })
+      .where(eq(games.id, gameId));
+  } catch (err) {
+    console.warn(`[GameService] Failed to increment download count for #${gameId}:`, err);
+  }
+}
+
+export async function getUserFavoriteIds(userId: number): Promise<Set<number>> {
+  if (isLocalPreviewDemo()) return new Set();
+  const rows = await db
+    .select({ gameId: favorites.gameId })
+    .from(favorites)
+    .where(eq(favorites.userId, userId));
+  return new Set(rows.map((r) => r.gameId));
+}
+
+export async function toggleFavorite(
+  userId: number,
+  gameId: number
+): Promise<{ favorited: boolean; favoriteCount: number }> {
+  const [exists] = await db
+    .select({ id: games.id })
+    .from(games)
+    .where(and(eq(games.id, gameId), eq(games.status, "live")))
+    .limit(1);
+
+  if (!exists) {
+    throw AppError.notFound("作品不存在");
+  }
+
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ userId: favorites.userId })
+      .from(favorites)
+      .where(and(eq(favorites.userId, userId), eq(favorites.gameId, gameId)))
+      .limit(1);
+
+    let favorited: boolean;
+    if (existing) {
+      await tx
+        .delete(favorites)
+        .where(and(eq(favorites.userId, userId), eq(favorites.gameId, gameId)));
+      favorited = false;
+    } else {
+      await tx.insert(favorites).values({ userId, gameId });
+      favorited = true;
+    }
+
+    const [cnt] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(favorites)
+      .where(eq(favorites.gameId, gameId));
+
+    return {
+      favorited,
+      favoriteCount: cnt?.count ?? 0,
+    };
+  });
+}
+
+export async function listRecentActivities(
+  limit = 6
+): Promise<CommunityActivity[]> {
+  if (isLocalPreviewDemo()) {
+    return [
+      {
+        id: "game-1",
+        kind: "publish",
+        gameId: 1,
+        gameTitle: PREVIEW_SAMPLE_GAME.title,
+        authorId: 1,
+        authorNickname: PREVIEW_SAMPLE_GAME.authorNickname,
+        parentId: null,
+        parentTitle: null,
+        createdAt: PREVIEW_SAMPLE_GAME.createdAt,
+      },
+    ];
+  }
+
+  const rows = await db
+    .select({
+      id: games.id,
+      title: games.title,
+      authorId: games.authorId,
+      authorNickname: users.nickname,
+      parentId: games.parentId,
+      createdAt: games.createdAt,
+    })
+    .from(games)
+    .innerJoin(users, eq(games.authorId, users.id))
+    .where(eq(games.status, "live"))
+    .orderBy(desc(games.createdAt))
+    .limit(limit);
+
+  const parentIds = Array.from(
+    new Set(rows.map((r) => r.parentId).filter((id): id is number => id !== null))
+  );
+
+  const parentTitleMap = new Map<number, string>();
+  if (parentIds.length > 0) {
+    const pRows = await db
+      .select({ id: games.id, title: games.title })
+      .from(games)
+      .where(inArray(games.id, parentIds));
+    for (const p of pRows) {
+      parentTitleMap.set(p.id, p.title);
+    }
+  }
+
+  return rows.map((r) => ({
+    id: `game-${r.id}`,
+    kind: r.parentId ? "derive" : "publish",
+    gameId: r.id,
+    gameTitle: r.title,
+    authorId: r.authorId,
+    authorNickname: r.authorNickname,
+    parentId: r.parentId,
+    parentTitle: r.parentId ? parentTitleMap.get(r.parentId) ?? null : null,
+    createdAt: r.createdAt,
+  }));
 }
 
 export async function getVersionFiles(

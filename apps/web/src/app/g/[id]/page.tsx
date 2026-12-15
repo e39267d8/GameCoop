@@ -5,6 +5,7 @@ import {
   getDerivativeTree,
   getGameById,
   getInlineSourceInfo,
+  getUserFavoriteIds,
 } from "@/server/services/gameService";
 import {
   getVersionRatingSummary,
@@ -17,6 +18,7 @@ import { DownloadWorkCard } from "@/components/DownloadWorkCard";
 import { ContinueModal } from "@/components/ContinueModal";
 import { DerivativeTreeView } from "@/components/DerivativeTreeView";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
+import { FavoriteButton } from "@/components/FavoriteButton";
 
 const GHOST_LINK =
   "inline-flex items-center gap-1.5 px-1 py-1 text-[13px] font-medium text-[var(--muted)] transition hover:text-[var(--fg)]";
@@ -50,6 +52,10 @@ export default async function GamePage({
     ]);
 
   const canEdit = canEditGame(viewer, game.authorId);
+  const viewerFavIds = viewer
+    ? await getUserFavoriteIds(viewer.id)
+    : new Set<number>();
+  const isFavorited = viewerFavIds.has(game.id);
 
   const branchCount = Math.max(treeInfo.totalNodes - 1, 0);
   const showSeparateAssetLicense =
@@ -90,7 +96,12 @@ export default async function GamePage({
             </div>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <FavoriteButton
+              gameId={game.id}
+              initialCount={game.favoriteCount}
+              initialFavorited={isFavorited}
+            />
             <CopyLinkButton gameId={game.id} />
           </div>
         </div>

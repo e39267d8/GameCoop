@@ -1,17 +1,19 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Script from "next/script";
-import { GitBranch } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 import { SITE_NAME } from "@/lib/config";
 import { getCurrentUser } from "@/server/services/authService";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NavLinks } from "@/components/NavLinks";
+import { HeaderSearch } from "@/components/HeaderSearch";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: `${SITE_NAME} · 开源互动作品社区`,
+  title: `${SITE_NAME} · 开源游戏与互动作品社区`,
   description:
-    "网页作品打开就能玩，大型工程整包下载。源码、协议、署名全部公开，任何人都能从任意一条分支继续做下去。",
+    "GameCoop 是一个开放、自由、共享的开源游戏社区。在这里发现、试玩、下载和接着做开源游戏，让创意被更多人看见。",
 };
 
 export default async function RootLayout({
@@ -25,54 +27,55 @@ export default async function RootLayout({
   return (
     <html lang="zh-CN">
       <body className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
-        <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-sm">
-          <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#121324]/95 text-white backdrop-blur-md">
+          <div className="mx-auto flex h-15 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-6">
               <Link
                 href="/"
-                className="flex items-center gap-2.5 text-[var(--fg)] group"
+                className="flex items-center gap-2.5 text-white group shrink-0"
               >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[var(--fg)] text-white transition group-hover:bg-[var(--accent)]">
-                  <GitBranch className="h-4 w-4" strokeWidth={2.2} />
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#121324] transition group-hover:bg-[#7c5cff] group-hover:text-white">
+                  <Gamepad2 className="h-4.5 w-4.5" strokeWidth={2.2} />
                 </span>
-                <span className="text-[15px] font-bold tracking-tight">
+                <span className="text-[16px] font-bold tracking-tight">
                   {SITE_NAME}
-                </span>
-                <span className="hidden sm:inline-block rounded border border-[var(--line)] bg-[var(--bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                  开源 · 可衍生
                 </span>
               </Link>
 
               <NavLinks />
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 text-[13px]">
+            <div className="flex items-center gap-3 sm:gap-4 text-[13px]">
+              <Suspense fallback={null}>
+                <HeaderSearch />
+              </Suspense>
+
               {user ? (
                 <div className="flex items-center gap-2.5 text-xs">
                   <Link
                     href={`/u/${user.id}`}
-                    className="font-semibold text-[var(--fg)] hover:text-[var(--accent)] transition"
+                    className="font-semibold text-white hover:text-[#b4a3ff] transition"
                   >
                     {user.nickname}
                   </Link>
                   {(user.role === "admin" || user.role === "reviewer") && (
                     <>
-                      <span className="text-[var(--line-strong)]">|</span>
+                      <span className="text-white/20">|</span>
                       <Link
                         href="/admin"
-                        className="text-[var(--muted)] hover:text-[var(--fg)] transition"
+                        className="text-slate-300 hover:text-white transition"
                       >
                         后台
                       </Link>
                     </>
                   )}
-                  <span className="text-[var(--line-strong)]">|</span>
+                  <span className="text-white/20">|</span>
                   <LogoutButton />
                 </div>
               ) : (
                 <Link
                   href="/login"
-                  className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)] transition"
+                  className="rounded-lg border border-white/15 bg-white/8 px-3.5 py-1.5 text-xs font-medium text-white hover:border-[#7c5cff] hover:bg-[#6d4aff]/20 transition"
                 >
                   登录
                 </Link>
@@ -93,7 +96,10 @@ export default async function RootLayout({
                 {SITE_NAME} · gamecoop.org · 平台代码以 AGPL-3.0 开源
               </div>
               <div className="flex items-center gap-3">
-                <Link href="/about" className="hover:text-[var(--fg)] underline-offset-4 hover:underline">
+                <Link
+                  href="/about"
+                  className="hover:text-[var(--fg)] underline-offset-4 hover:underline"
+                >
                   社区公约
                 </Link>
                 <a
@@ -108,7 +114,7 @@ export default async function RootLayout({
             </div>
             <div className="space-y-1 sm:text-right">
               <div>玩、读源码、下载、接着做，永久免费</div>
-              <div>署名随作品走，不因衍生而消失</div>
+              <div>源码公开，衍生脉络留在社区</div>
             </div>
           </div>
         </footer>

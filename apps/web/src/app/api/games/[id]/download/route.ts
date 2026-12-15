@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AppError } from "@opengame/shared";
 import { handleApiError } from "@/server/http";
-import { buildGameDownload, getGameById } from "@/server/services/gameService";
+import {
+  buildGameDownload,
+  getGameById,
+  incrementGameDownload,
+} from "@/server/services/gameService";
 import { recordEvent } from "@/server/services/eventService";
 
 export async function GET(
@@ -32,6 +36,7 @@ export async function GET(
     }
 
     const deviceId = req.cookies.get("og_device_id")?.value ?? null;
+    await incrementGameDownload(game.id);
     void recordEvent({
       name: "download",
       deviceId,

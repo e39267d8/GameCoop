@@ -129,6 +129,7 @@ export async function updateGameDetails(params: {
           : params.mobileState,
       changeSummary: game.parentId ? params.changeSummary : "",
       cover,
+      updatedAt: new Date(),
     })
     .where(eq(games.id, game.id))
     .returning({ id: games.id });

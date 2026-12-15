@@ -12,7 +12,7 @@ export function LogoutButton() {
     <button
       type="button"
       onClick={handleLogout}
-      className="text-xs text-[var(--muted)] hover:text-red-600 cursor-pointer"
+      className="text-xs text-slate-300 hover:text-white transition cursor-pointer"
     >
       退出
     </button>

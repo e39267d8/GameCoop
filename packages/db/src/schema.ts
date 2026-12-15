@@ -95,8 +95,12 @@ export const games = pgTable(
     status: gameStatusEnum("status").notNull().default("review"),
     isFeatured: boolean("is_featured").notNull().default(false),
     currentVersionId: integer("current_version_id"),
+    downloadCount: integer("download_count").notNull().default(0),
 
     createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
@@ -264,4 +268,24 @@ export const authCodes = pgTable(
       .defaultNow(),
   },
   (table) => [index("auth_codes_email_idx").on(table.email)]
+);
+
+// 10. favorites (user bookmarks / stars on works)
+export const favorites = pgTable(
+  "favorites",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gameId: integer("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.gameId] }),
+    index("favorites_game_idx").on(table.gameId),
+  ]
 );
